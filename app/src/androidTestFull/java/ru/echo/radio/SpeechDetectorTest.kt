@@ -56,8 +56,8 @@ class SpeechDetectorTest {
             }
         }
         try {
-            val noise = ByteBuffer.allocate(44100 * 4 * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            repeat(44100 * 2) { frame ->
+            val noise = ByteBuffer.allocate(44100 * 4 * 3).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            repeat(44100 * 3) { frame ->
                 val sample = (1000 * kotlin.math.sin(2 * Math.PI * 440 * frame / 44100)).toInt().toShort()
                 noise.putShort(sample); noise.putShort(sample)
             }
@@ -76,12 +76,7 @@ class SpeechDetectorTest {
                 val words = mutableListOf<String>()
                 OfflineSpeechDecoder(instrumentation.targetContext.assets).use { decoder ->
                     val audio = rendered.toByteArray()
-                    var offset = 0
-                    while (offset < audio.size) {
-                        val chunk = audio.copyOfRange(offset, minOf(offset + 17640, audio.size))
-                        words.addAll(decoder.accept(PcmMono.convert(chunk, 2), 44100))
-                        offset += chunk.size
-                    }
+                    words.add(decoder.decode(Pcm16Resampler(44100).convert(audio, 2)))
                 }
                 assertTrue("The gate must preserve the first word: $words", words.firstOrNull()?.startsWith("проверка", ignoreCase = true) == true)
             }

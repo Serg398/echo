@@ -5,7 +5,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import java.io.File
-import java.nio.ByteBuffer
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -16,7 +15,7 @@ class TranscriptionEngine internal constructor(context: Context,
     data class Message(val id: Long, val timeMillis: Long, val text: String)
     data class Snapshot(val state: State, val messages: List<Message> = emptyList(),
         val message: Int = 0)
-    private data class Packet(val pcm: ByteArray, val rate: Int, val channels: Int, val epoch: Int)
+    private data class Packet(val samples: FloatArray, val speech: Boolean, val epoch: Int, val stream: Int)
 
     private val widgetContext = context.applicationContext
     private val filesDir = context.applicationContext.filesDir
@@ -24,7 +23,7 @@ class TranscriptionEngine internal constructor(context: Context,
     private val assets = context.applicationContext.assets
     private val createDecoder: () -> SpeechDecoder = decoderFactory ?: { OfflineSpeechDecoder(assets) }
     private val main = Handler(Looper.getMainLooper())
-    private val queue = ArrayBlockingQueue<Packet>(64)
+    private val queue = ArrayBlockingQueue<Packet>(512)
     private val epoch = AtomicInteger()
     @Volatile private var generation = 0
     private var worker: Thread? = null
@@ -95,6 +94,8 @@ class TranscriptionEngine internal constructor(context: Context,
         worker = Thread({
             var decoder: SpeechDecoder? = null
             var currentEpoch = -1
+            var currentStream = -1
+            val phrases = SpeechPhrases()
             try {
                 decoder = createDecoder()
                 post(token) { update(snapshot.copy(state = State.LISTENING)) }
@@ -102,8 +103,13 @@ class TranscriptionEngine internal constructor(context: Context,
                     val packet = queue.poll(250, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
                     if (token != generation) break
                     if (packet.epoch != epoch.get()) continue
-                    if (packet.epoch != currentEpoch) { decoder.reset(); currentEpoch = packet.epoch }
-                    decoder.accept(PcmMono.convert(packet.pcm, packet.channels), packet.rate).forEach { text ->
+                    if (packet.epoch != currentEpoch || packet.stream != currentStream) {
+                        phrases.reset()
+                        currentEpoch = packet.epoch
+                        currentStream = packet.stream
+                    }
+                    phrases.accept(packet.samples, packet.speech)?.let { phrase ->
+                        val text = decoder.decode(phrase)
                         val formatted = SpeechText.capitalizeSentences(text)
                         val receivedAt = System.currentTimeMillis()
                         if (formatted.isNotEmpty()) post(token) {
@@ -143,21 +149,12 @@ class TranscriptionEngine internal constructor(context: Context,
             else State.OFF, message = 0))
     }
 
-    /** Called on ExoPlayer's audio thread. Never waits for the recognizer. */
-    fun offer(input: ByteBuffer, rate: Int, channels: Int) {
-        val packetEpoch = epoch.get()
-        if (!enabled) return
-        val copy = input.duplicate()
-        val frameBytes = channels * 2
-        while (copy.remaining() >= frameBytes) {
-            val length = minOf(copy.remaining() / frameBytes, 2048) * frameBytes
-            val bytes = ByteArray(length)
-            copy.get(bytes)
-            if (!queue.offer(Packet(bytes, rate, channels, packetEpoch))) {
-                discontinuity()
-                break
-            }
-        }
+    internal val inputEpoch: Int get() = if (enabled) epoch.get() else -1
+
+    /** Samples are immutable after resampling. Never wait for GigaAM on the detector thread. */
+    internal fun offer(samples: FloatArray, speech: Boolean, inputEpoch: Int, stream: Int) {
+        if (!enabled || inputEpoch != epoch.get()) return
+        if (!queue.offer(Packet(samples, speech, inputEpoch, stream))) discontinuity()
     }
     fun discontinuity() { epoch.incrementAndGet(); queue.clear() }
     private fun post(token: Int, action: () -> Unit) { main.post { if (token == generation) action() } }

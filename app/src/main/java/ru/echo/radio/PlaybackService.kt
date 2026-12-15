@@ -147,7 +147,7 @@ class PlaybackService : MediaSessionService() {
 
             override fun onEvents(player: Player, events: Player.Events) {
                 val requested = player.playWhenReady && player.mediaItemCount > 0
-                speechDetector.setActive(requested)
+                speechDetector.setPlaybackEngine(if (requested) transcription else null)
                 if (preferences.getBoolean("playback_requested", false) != requested) {
                     preferences.edit().putBoolean("playback_requested", requested).apply()
                 }
@@ -273,7 +273,7 @@ class PlaybackService : MediaSessionService() {
         record("lifecycle_destroyed requested=${streamPlayer?.playWhenReady}")
         stopForeground(STOP_FOREGROUND_REMOVE)
         foregroundOwned = false
-        SpeechDetector.get(this).setActive(false)
+        SpeechDetector.get(this).setPlaybackEngine(null)
         TranscriptionEngine.get(this).setPlaybackActive(false)
         handler.removeCallbacksAndMessages(null)
         releaseRetryLock()

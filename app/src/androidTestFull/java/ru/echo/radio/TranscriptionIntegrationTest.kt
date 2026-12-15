@@ -20,6 +20,8 @@ class TranscriptionIntegrationTest {
     @Test fun recognizesRussianWithGigaAmV4CtcE2eInt8() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val engine = TranscriptionEngine.get(instrumentation.targetContext)
+        val detector = SpeechDetector.get(instrumentation.targetContext)
+        val previous = detector.squelchEnabled
         val idle = CountDownLatch(1)
         val stopped: (TranscriptionEngine.Snapshot) -> Unit = {
             if (!engine.busy) idle.countDown()
@@ -29,6 +31,8 @@ class TranscriptionIntegrationTest {
         instrumentation.runOnMainSync { engine.removeObserver(stopped) }
         try {
             instrumentation.runOnMainSync {
+                detector.setSquelchEnabled(false)
+                detector.setActive(true)
                 engine.clear()
                 engine.start()
             }
@@ -42,7 +46,7 @@ class TranscriptionIntegrationTest {
                 engine.removeObserver(started)
                 assertEquals(TranscriptionEngine.State.LISTENING, engine.snapshot.state)
             }
-            val processor = TranscriptionAudioProcessor(engine)
+            val processor = TranscriptionAudioProcessor(engine, detector)
             processor.configure(AudioFormat(44100, 2, C.ENCODING_PCM_16BIT))
             processor.flush(StreamMetadata.DEFAULT)
             val speech = instrumentation.context.assets.open("russian-speech.pcm").use { it.readBytes() }
@@ -87,6 +91,8 @@ class TranscriptionIntegrationTest {
             }
         } finally {
             instrumentation.runOnMainSync {
+                detector.setActive(false)
+                detector.setSquelchEnabled(previous)
                 if (engine.enabled) engine.stop()
             }
             val stoppedDeadline = SystemClock.elapsedRealtime() + 30_000

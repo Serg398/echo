@@ -6,7 +6,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.nio.ByteBuffer
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -54,8 +53,7 @@ class TranscriptionStateTest {
             val first = instances.incrementAndGet() == 1
             if (!first) restarted.countDown()
             object : SpeechDecoder {
-                override fun reset() {}
-                override fun accept(pcm: ByteArray, sourceRate: Int) = emptyList<String>()
+                override fun decode(samples: FloatArray) = ""
                 override fun close() {
                     if (first) { closing.countDown(); check(releaseClose.await(10, TimeUnit.SECONDS)) }
                 }
@@ -92,26 +90,27 @@ class TranscriptionStateTest {
         val calls = AtomicInteger()
         val engine = TranscriptionEngine(instrumentation.targetContext) {
             object : SpeechDecoder {
-                override fun reset() {}
-                override fun accept(pcm: ByteArray, sourceRate: Int): List<String> {
+                override fun decode(samples: FloatArray): String {
                     val first = calls.incrementAndGet() == 1
                     entered.countDown()
                     check(release.await(10, TimeUnit.SECONDS))
                     decoded.countDown()
-                    return listOf(if (first) "старая фраза" else "новая фраза")
+                    return if (first) "старая фраза" else "новая фраза"
                 }
                 override fun close() {}
             }
         }
         try {
             instrumentation.runOnMainSync { engine.start() }
-            engine.offer(ByteBuffer.wrap(byteArrayOf(1, 0)), 16000, 1)
+            engine.offer(FloatArray(3200), true, engine.inputEpoch, 1)
+            engine.offer(FloatArray(2400), false, engine.inputEpoch, 1)
             assertTrue(entered.await(10, TimeUnit.SECONDS))
             instrumentation.runOnMainSync { if (clear) engine.clear() else engine.discontinuity() }
             release.countDown()
             assertTrue(decoded.await(10, TimeUnit.SECONDS))
             // A new packet must be decoded and published after the stale result is rejected.
-            engine.offer(ByteBuffer.wrap(byteArrayOf(2, 0)), 16000, 1)
+            engine.offer(FloatArray(3200), true, engine.inputEpoch, 1)
+            engine.offer(FloatArray(2400), false, engine.inputEpoch, 1)
             val deadline = SystemClock.elapsedRealtime() + 5000
             var hasNewResult = false
             while (SystemClock.elapsedRealtime() < deadline) {

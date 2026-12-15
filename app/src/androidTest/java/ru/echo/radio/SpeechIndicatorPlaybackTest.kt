@@ -30,7 +30,8 @@ class SpeechIndicatorPlaybackTest {
         val rate = 44100
         val frameBytes = 4
         val speech = instrumentation.context.assets.open("russian-speech.pcm").use { it.readBytes() }.take(rate * frameBytes * 3).toByteArray()
-        val pcm = ByteArray(rate * frameBytes) + speech + ByteArray(rate * frameBytes * 2)
+        val leadSeconds = if (squelch) 3 else 1
+        val pcm = ByteArray(rate * frameBytes * leadSeconds) + speech + ByteArray(rate * frameBytes * 2)
         val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
             put("RIFF".toByteArray()); putInt(36 + pcm.size); put("WAVEfmt ".toByteArray())
             putInt(16); putShort(1); putShort(2); putInt(rate); putInt(rate * frameBytes)
@@ -61,8 +62,8 @@ class SpeechIndicatorPlaybackTest {
                     prepare(); play()
                 }
             }
-            val earliestSpeech = 1000L + if (squelch) SpeechTiming.LOOK_AHEAD_MS else 0
-            val tailPosition = 1000L + speech.size * 1000L / (rate * frameBytes) +
+            val earliestSpeech = if (squelch) 3800L else 1000L
+            val tailPosition = leadSeconds * 1000L + speech.size * 1000L / (rate * frameBytes) +
                 (if (squelch) SpeechTiming.LOOK_AHEAD_MS else 0) + 700
             val deadline = SystemClock.elapsedRealtime() + 15_000
             while (!finished && SystemClock.elapsedRealtime() < deadline) {

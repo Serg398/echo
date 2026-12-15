@@ -25,7 +25,7 @@ internal class MediaVolume private constructor(private val context: Context) {
         override fun run() {
             if (!needsRecheck()) return
             refresh()
-            handler.postDelayed(this, 1000)
+            handler.postDelayed(this, recheckInterval())
         }
     }
 
@@ -92,9 +92,12 @@ internal class MediaVolume private constructor(private val context: Context) {
 
     private fun needsRecheck() = playbackActive || observers.isNotEmpty()
 
+    // Route, mute and volume events remain immediate. Poll less often for background widgets.
+    private fun recheckInterval() = if (observers.isEmpty()) 5000L else 1000L
+
     private fun updateRecheck() {
         handler.removeCallbacks(recheck)
-        if (needsRecheck()) handler.postDelayed(recheck, 1000)
+        if (needsRecheck()) handler.postDelayed(recheck, recheckInterval())
     }
 
     private fun refresh() {

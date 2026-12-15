@@ -6,16 +6,17 @@ import org.junit.Test
 class PcmMonoTest {
     @Test fun monoIsUnchanged() {
         val pcm = byteArrayOf(0, 0, -1, 127, 0, -128)
-        assertArrayEquals(pcm, PcmMono.convert(pcm, 1))
+        assertArrayEquals(floatArrayOf(0f, 32767 / 32768f, -1f), Pcm16Resampler(16000).convert(pcm), 0f)
     }
 
     @Test fun stereoAveragesSignedSamplesWithoutClipping() {
         // [32767,32767], [-32768,-32768], [1000,-1000], [-1000,0]
         val pcm = byteArrayOf(-1,127,-1,127, 0,-128,0,-128, -24,3,24,-4, 24,-4,0,0)
-        assertArrayEquals(byteArrayOf(-1,127, 0,-128, 0,0, 12,-2), PcmMono.convert(pcm, 2))
+        assertArrayEquals(floatArrayOf(32767 / 32768f, -1f, 0f, -500 / 32768f),
+            Pcm16Resampler(16000).convert(pcm, 2), 0f)
     }
 
     @Test fun incompleteFrameIsIgnored() {
-        assertArrayEquals(byteArrayOf(0, 0), PcmMono.convert(byteArrayOf(0,0,0,0,42), 2))
+        assertArrayEquals(floatArrayOf(0f), Pcm16Resampler(16000).convert(byteArrayOf(0,0,0,0,42), 2), 0f)
     }
 }

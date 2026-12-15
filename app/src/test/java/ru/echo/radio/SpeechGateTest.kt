@@ -6,8 +6,44 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class SpeechGateTest {
-    @Test fun coldDetectorPreparationDoesNotLeakNoiseAndDisablingStillWorks() {
+    @Test fun noTimeoutAndOnlyUninterruptedSilenceAfterTwoSecondsCounts() {
+        val startup = StartupSilence(1000)
+        assertEquals(Long.MAX_VALUE, startup.update(0, 2499, false))
+        assertEquals(Long.MAX_VALUE, startup.update(2499, 9000, true))
+        assertEquals(Long.MAX_VALUE, startup.update(9000, 9499, false))
+        assertEquals(Long.MAX_VALUE, startup.update(9500, 9999, false))
+        assertEquals(10000L, startup.update(9999, 10001, false))
+        assertEquals(10000L, startup.update(10001, 12000, true))
+    }
+
+    @Test fun confirmedSpeechCannotOpenStartupGateWithoutQuietPeriod() {
         val gate = SpeechGate()
+        val input = ByteBuffer.wrap(ByteArray(16000) { 42 })
+        val output = ByteBuffer.allocate(input.remaining())
+        gate.process(input, output, 1000, 1, true,
+            SpeechDetector.Activity(8000, listOf(0L..8000L), SpeechDetector.Availability.READY))
+        assertTrue(output.array().all { it == 0.toByte() })
+    }
+
+    @Test fun startupDiscardsEvenConfirmedSpeechAndDoesNotReplayItAfterDelay() {
+        val gate = SpeechGate()
+        val speech = SpeechDetector.Activity(10000, listOf(0L..10000L), SpeechDetector.Availability.READY, startupReadyAt = 2500)
+        repeat(2) {
+            val input = ByteBuffer.allocate(7000).order(ByteOrder.LITTLE_ENDIAN)
+            repeat(3500) { input.putShort(if (it < 2500) 3000 else 500) }
+            input.flip()
+            val output = ByteBuffer.allocate(7000)
+            gate.process(input, output, 1000, 1, true, speech)
+            output.flip()
+            repeat(3300) { assertEquals(0, output.short.toInt()) }
+            repeat(5) { assertTrue(output.short.toInt() in 0..500) }
+            while (output.hasRemaining()) assertEquals(500, output.short.toInt())
+            gate.reset()
+        }
+    }
+
+    @Test fun coldDetectorPreparationDoesNotLeakNoiseAndDisablingStillWorks() {
+        val gate = SpeechGate(waitForSilence = false)
         fun render(enabled: Boolean, activity: SpeechDetector.Activity): ByteBuffer {
             val input = ByteBuffer.allocate(2000).order(ByteOrder.LITTLE_ENDIAN)
             repeat(1000) { input.putShort(1000) }
@@ -28,7 +64,7 @@ class SpeechGateTest {
     }
 
     @Test fun lateSpeechDecisionPreservesQuietBeginning() {
-        val gate = SpeechGate()
+        val gate = SpeechGate(waitForSilence = false)
         val rendered = java.io.ByteArrayOutputStream()
         for (start in 0 until 3200 step 20) {
             val input = ByteBuffer.allocate(40).order(ByteOrder.LITTLE_ENDIAN)
@@ -54,7 +90,7 @@ class SpeechGateTest {
     }
 
     @Test fun firstVadPacketDoesNotOpenGateDuringDecoderBurst() {
-        val gate = SpeechGate()
+        val gate = SpeechGate(waitForSilence = false)
         val input = ByteBuffer.allocate(2400 * 2).order(ByteOrder.LITTLE_ENDIAN)
         repeat(2400) { input.putShort(1000) }
         input.flip()
@@ -70,7 +106,7 @@ class SpeechGateTest {
     }
 
     @Test fun repeatedTogglesKeepAllFramesAndConstantDelay() {
-        val gate = SpeechGate()
+        val gate = SpeechGate(waitForSilence = false)
         val input = ByteBuffer.allocate(2000).order(ByteOrder.LITTLE_ENDIAN)
         repeat(1000) { input.putShort((it + 1).toShort()) }
         input.flip()
@@ -97,7 +133,7 @@ class SpeechGateTest {
     }
 
     @Test fun disablingGateDuringWarmupPreservesShortStereoInput() {
-        val gate = SpeechGate()
+        val gate = SpeechGate(waitForSilence = false)
         val input = ByteBuffer.allocate(400).order(ByteOrder.LITTLE_ENDIAN)
         repeat(100) { input.putShort(1000); input.putShort(-1000) }
         input.flip()
@@ -114,7 +150,7 @@ class SpeechGateTest {
         repeat(1600) { input.putShort(1000); input.putShort(-1000) }
         input.flip()
         val output = ByteBuffer.allocate(input.remaining()).order(ByteOrder.LITTLE_ENDIAN)
-        val gate = SpeechGate()
+        val gate = SpeechGate(waitForSilence = false)
         gate.process(input, output, 1000, 2, true,
             SpeechDetector.Activity(2000, listOf(500L..700L), SpeechDetector.Availability.READY))
         output.flip()
@@ -129,9 +165,9 @@ class SpeechGateTest {
     @Test fun disabledGateIsBitExactAndUnavailableDetectorFailsOpen() {
         val bytes = byteArrayOf(12, 3, -4, 5, 9, 10, 11, 12)
         val output = ByteBuffer.allocate(bytes.size)
-        SpeechGate().process(ByteBuffer.wrap(bytes), output, 16000, 2, false, SpeechDetector.Activity())
+        SpeechGate(waitForSilence = false).process(ByteBuffer.wrap(bytes), output, 16000, 2, false, SpeechDetector.Activity())
         assertArrayEquals(bytes, output.array())
-        val gate = SpeechGate()
+        val gate = SpeechGate(waitForSilence = false)
         val source = ByteBuffer.allocate(1000 * 2).order(ByteOrder.LITTLE_ENDIAN)
         repeat(1000) { source.putShort(1000) }
         source.flip()

@@ -32,8 +32,7 @@ class TranscriptionAudioProcessor(private val engine: TranscriptionEngine,
             clockStarted = true
         }
         val startFrame = sourceFrames
-        engine.offer(inputBuffer, inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
-        speechDetector?.offer(inputBuffer, inputAudioFormat.sampleRate, inputAudioFormat.channelCount, sourceFrames)
+        speechDetector?.offer(inputBuffer, inputAudioFormat.sampleRate, inputAudioFormat.channelCount, sourceFrames, engine)
         sourceFrames += inputBuffer.remaining() / (inputAudioFormat.channelCount * 2)
         val squelchEnabled = speechDetector?.squelchEnabled == true
         val output = replaceOutputBuffer(inputBuffer.remaining())
@@ -41,9 +40,10 @@ class TranscriptionAudioProcessor(private val engine: TranscriptionEngine,
             squelchEnabled, speechDetector?.activity ?: SpeechDetector.Activity())
         if (!delayRecorded && gate.pendingBytes > 0) {
             speechDetector?.playbackClock?.introduceDelay(startFrame,
-                gate.pendingBytes.toLong() / (inputAudioFormat.channelCount * 2))
+                gate.pendingBytes.toLong() / (inputAudioFormat.channelCount * 2), gate.mutedFrames)
             delayRecorded = true
         }
+        if (delayRecorded) speechDetector?.playbackClock?.updateMutedFrames(gate.mutedFrames)
         output.flip()
     }
 

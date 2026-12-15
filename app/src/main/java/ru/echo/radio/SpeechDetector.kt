@@ -18,7 +18,8 @@ class SpeechDetector private constructor(context: Context) {
     enum class State { OFF, LISTENING, SPEECH, ERROR }
     enum class Availability { UNAVAILABLE, PREPARING, READY }
     data class Activity(val through: Long = 0, val intervals: List<LongRange> = emptyList(),
-        val availability: Availability = Availability.UNAVAILABLE, val speechIntervals: List<LongRange> = intervals)
+        val availability: Availability = Availability.UNAVAILABLE, val speechIntervals: List<LongRange> = intervals,
+        val startupReadyAt: Long = Long.MAX_VALUE)
     internal val playbackClock = SpeechPlaybackClock()
     @Volatile var activity = Activity(availability = Availability.PREPARING)
         private set
@@ -27,8 +28,10 @@ class SpeechDetector private constructor(context: Context) {
     fun setSquelchEnabled(enabled: Boolean) {
         if (squelchEnabled != enabled) Log.i("EchoSpeechDetector", "squelch=$enabled")
         squelchEnabled = enabled
+        reconcilePlayback()
     }
-    private data class Packet(val pcm: ByteArray, val rate: Int, val channels: Int, val epoch: Int, val start: Long)
+    private data class Packet(val pcm: ByteArray, val rate: Int, val channels: Int, val epoch: Int, val start: Long,
+        val engine: TranscriptionEngine, val inputEpoch: Int)
     private val assets = context.applicationContext.assets
     private val main = Handler(Looper.getMainLooper())
     private val listeners = mutableSetOf<(State) -> Unit>()
@@ -39,13 +42,32 @@ class SpeechDetector private constructor(context: Context) {
         private set
     val playbackState: State get() {
         if (state == State.OFF || state == State.ERROR) return state
-        val frame = playbackClock.sourceFrame() ?: return State.LISTENING
+        val frame = playbackClock.sourceFrame(squelchEnabled) ?: return State.LISTENING
         val detected = activity
         return if (detected.availability == Availability.READY && detected.speechIntervals.any { frame in it }) State.SPEECH else State.LISTENING
     }
 
-    fun observe(listener: (State) -> Unit) { listeners.add(listener); listener(state) }
-    fun removeObserver(listener: (State) -> Unit) { listeners.remove(listener) }
+    private var playbackEngine: TranscriptionEngine? = null
+
+    fun setPlaybackEngine(engine: TranscriptionEngine?) {
+        playbackEngine = engine
+        if (engine == null) setActive(false) else reconcilePlayback()
+    }
+
+    private fun reconcilePlayback() {
+        val engine = playbackEngine ?: return
+        setActive(squelchEnabled || engine.requested || listeners.isNotEmpty())
+    }
+
+    fun observe(listener: (State) -> Unit) {
+        listeners.add(listener)
+        listener(state)
+        reconcilePlayback()
+    }
+    fun removeObserver(listener: (State) -> Unit) {
+        listeners.remove(listener)
+        reconcilePlayback()
+    }
     private fun publish(value: State) {
         if (value == state) return
         state = value
@@ -73,11 +95,13 @@ class SpeechDetector private constructor(context: Context) {
                 var rate = 0
                 var currentEpoch = -1
                 var resampler: Pcm16Resampler? = null
+                var stream = 0
                 var lastPacket = SystemClock.elapsedRealtime()
                 var speaking = false
                 lateinit var gateIntervals: SpeechIntervals
                 lateinit var indicatorIntervals: SpeechIntervals
                 lateinit var hiss: HissDetector
+                lateinit var startup: StartupSilence
                 fun report(value: Boolean) {
                     if (speaking == value) return
                     speaking = value
@@ -88,7 +112,8 @@ class SpeechDetector private constructor(context: Context) {
                     val packet = packets.poll(100, TimeUnit.MILLISECONDS)
                     if (token != generation) break
                     if (packet == null) {
-                        if (SystemClock.elapsedRealtime() - lastPacket > 1000) {
+                        if (rate != 0 && SystemClock.elapsedRealtime() - lastPacket > 1000) {
+                            rate = 0
                             vad.reset(); vad.clear(); report(false)
                         }
                         continue
@@ -97,21 +122,28 @@ class SpeechDetector private constructor(context: Context) {
                     if (rate != packet.rate || currentEpoch != packet.epoch) {
                         vad.reset(); vad.clear(); report(false)
                         rate = packet.rate; currentEpoch = packet.epoch
+                        stream++
                         resampler = Pcm16Resampler(rate)
                         hiss = HissDetector()
+                        startup = StartupSilence(rate)
                         gateIntervals = SpeechIntervals(SpeechTiming.preRollFrames(rate), rate * 5L)
                         indicatorIntervals = SpeechIntervals(0, rate * 5L)
                     }
-                    val samples = resampler!!.convert(PcmMono.convert(packet.pcm, packet.channels))
+                    val samples = resampler!!.convert(packet.pcm, packet.channels)
                     hiss.accept(samples)
                     vad.acceptWaveform(samples)
-                    val detected = vad.isSpeechDetected() && (speaking || !hiss.steady)
+                    val candidate = vad.isSpeechDetected()
+                    val detected = hiss.acceptsSpeech(candidate, speaking)
                     val end = packet.start + packet.pcm.size / (packet.channels * 2)
                     // The gate's pre-roll includes quiet lead-in; it must not light the indicator.
                     val speech = indicatorIntervals.update(detected, packet.start, end)
                     val gate = gateIntervals.update(detected, packet.start, end)
                     if (token == generation && packet.epoch == epoch.get()) {
-                        activity = Activity(end, gate, Availability.READY, speech)
+                        activity = Activity(end, gate, Availability.READY, speech,
+                            startup.update(packet.start, end, candidate))
+                        if (packet.inputEpoch >= 0) {
+                            packet.engine.offer(samples, detected, packet.inputEpoch, stream)
+                        }
                     }
                     report(detected)
                     // Completed phrases are not needed here; do not retain their audio.
@@ -124,8 +156,9 @@ class SpeechDetector private constructor(context: Context) {
         }, "echo-speech-detector").apply { priority = Thread.NORM_PRIORITY - 1; start() }
     }
 
-    fun offer(input: ByteBuffer, rate: Int, channels: Int, startFrame: Long) {
+    fun offer(input: ByteBuffer, rate: Int, channels: Int, startFrame: Long, engine: TranscriptionEngine) {
         val packets = queue ?: return
+        val inputEpoch = engine.inputEpoch
         val copy = input.duplicate()
         val frameBytes = channels * 2
         var inputFrames = startFrame
@@ -134,7 +167,7 @@ class SpeechDetector private constructor(context: Context) {
             copy.get(bytes)
             val start = inputFrames
             inputFrames += bytes.size / frameBytes
-            if (!packets.offer(Packet(bytes, rate, channels, epoch.get(), start))) {
+            if (!packets.offer(Packet(bytes, rate, channels, epoch.get(), start, engine, inputEpoch))) {
                 packets.clear(); epoch.incrementAndGet(); break
             }
         }

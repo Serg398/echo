@@ -17,6 +17,37 @@ import java.nio.ByteOrder
 @RunWith(AndroidJUnit4::class)
 @androidx.media3.common.util.UnstableApi
 class AudioProcessorPipelineTest {
+    @Test fun backgroundDetectionRunsOnlyWhenNeeded() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val detector = SpeechDetector.get(context)
+        val engine = TranscriptionEngine.get(context)
+        val observer: (SpeechDetector.State) -> Unit = {}
+        instrumentation.runOnMainSync {
+            val previous = detector.squelchEnabled
+            val text = engine.requested
+            try {
+                engine.setRequested(false)
+                detector.setSquelchEnabled(false)
+                detector.setPlaybackEngine(engine)
+                assertEquals(SpeechDetector.State.OFF, detector.state)
+                detector.observe(observer)
+                assertEquals(SpeechDetector.State.LISTENING, detector.state)
+                detector.removeObserver(observer)
+                assertEquals(SpeechDetector.State.OFF, detector.state)
+                detector.setSquelchEnabled(true)
+                assertEquals(SpeechDetector.State.LISTENING, detector.state)
+                engine.setRequested(true)
+                detector.setSquelchEnabled(false)
+                assertEquals(SpeechDetector.State.LISTENING, detector.state)
+            } finally {
+                detector.setPlaybackEngine(null)
+                detector.removeObserver(observer)
+                detector.setSquelchEnabled(previous)
+                engine.setRequested(text)
+            }
+        }
+    }
     @Test fun disablingSquelchPreservesLookAheadAndEndOfStreamThroughMedia3Pipeline() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val detector = SpeechDetector.get(context)
@@ -33,7 +64,8 @@ class AudioProcessorPipelineTest {
             pipeline.queueInput(input)
             val before = pipeline.output.order(ByteOrder.nativeOrder())
             val delayFrames = SpeechTiming.LOOK_AHEAD_MS // This fixture uses 1000 Hz.
-            assertEquals(1000 - delayFrames, before.getShort(before.limit() - 2).toInt())
+            // No detector decisions yet: startup must remain silent.
+            while (before.hasRemaining()) assertEquals(0, before.short.toInt())
             before.position(before.limit())
             detector.setSquelchEnabled(false)
             val next = ByteBuffer.allocateDirect(804).order(ByteOrder.nativeOrder())
@@ -41,7 +73,10 @@ class AudioProcessorPipelineTest {
             next.flip()
             pipeline.queueInput(next)
             val after = pipeline.output.order(ByteOrder.nativeOrder())
-            assertEquals((1001 - delayFrames..1402 - delayFrames).toList(), List(after.remaining() / 2) { after.short.toInt() })
+            val restored = List(after.remaining() / 2) { after.short.toInt() }
+            // The first 5 ms fade in from the closed gate.
+            assertTrue(restored.first() in 1 until 1001 - delayFrames)
+            assertEquals((1006 - delayFrames..1402 - delayFrames).toList(), restored.drop(5))
             pipeline.queueEndOfStream()
             val tail = pipeline.output.order(ByteOrder.nativeOrder())
             assertEquals((1403 - delayFrames..1402).toList(), List(tail.remaining() / 2) { tail.short.toInt() })

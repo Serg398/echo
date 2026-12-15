@@ -18,8 +18,11 @@ class RadioWidget : AppWidgetProvider() {
     companion object {
         private var requested = false
         private var playing = false
+        private var published = false
 
         fun publish(context: Context, requested: Boolean, playing: Boolean) {
+            if (published && this.requested == requested && this.playing == playing) return
+            published = true
             this.requested = requested
             this.playing = playing
             updateAll(context)

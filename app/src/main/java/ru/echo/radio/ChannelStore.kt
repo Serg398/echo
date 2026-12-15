@@ -10,11 +10,13 @@ import org.json.JSONObject
 class ChannelStore(context: Context,
     private val preferences: SharedPreferences = context.applicationContext.getSharedPreferences("radio", Context.MODE_PRIVATE)) {
     private val legacyChannelName = context.getString(R.string.channel_placeholder)
+    private var cached: Pair<String, ChannelSnapshot>? = null
 
     val snapshot: ChannelSnapshot get() = synchronized(preferences) {
         val stored = preferences.getString(DATA_KEY, null)
         if (stored != null) {
-            try { return@synchronized decode(stored) }
+            cached?.let { if (it.first == stored) return@synchronized it.second }
+            try { return@synchronized decode(stored).also { cached = stored to it } }
             catch (error: Exception) {
                 Log.e("EchoChannels", "Cannot read saved channels", error)
                 // Retain the original payload before recovering the legacy configuration.
@@ -55,12 +57,12 @@ class ChannelStore(context: Context,
     }
 
     fun observe(observer: (ChannelSnapshot) -> Unit): () -> Unit {
-        snapshot // Migrate before registering, so the initial callback is delivered once.
+        val initial = snapshot // Migrate before registering, so the initial callback is delivered once.
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == DATA_KEY) observer(snapshot)
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
-        observer(snapshot)
+        observer(initial)
         return { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
