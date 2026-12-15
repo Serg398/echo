@@ -1,0 +1,14 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="10dp" android:paddingBottom="10dp"
+    android:background="?android:attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+    <TextView android:id="@+id/channel_row_name" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:textSize="14sp" android:textColor="@color/cream"
+        android:maxLines="1" android:ellipsize="end" />
+    <TextView android:id="@+id/channel_row_frequency" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="12dp" android:textSize="12sp" android:textColor="@color/muted"
+        android:maxWidth="140dp" android:maxLines="1" android:ellipsize="end" />
+    <ImageView android:id="@+id/channel_selected" android:layout_width="16dp" android:layout_height="16dp"
+        android:layout_marginStart="12dp" android:src="@drawable/ic_channel_check" android:importantForAccessibility="no" />
+</LinearLayout>

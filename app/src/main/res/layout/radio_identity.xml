@@ -1,0 +1,5 @@
+<ru.echo.radio.RadioIdentityLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+  <ImageView android:id="@+id/radio_symbol" android:layout_width="176dp" android:layout_height="176dp" android:src="@drawable/ic_widget_symbol" android:tint="@color/amber" android:padding="12dp" android:background="@drawable/radio_symbol_background" android:importantForAccessibility="no" />
+  <TextView android:id="@+id/channel_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="12dp" android:gravity="center" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/channel_not_selected" android:textColor="@color/cream" android:textSize="28sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" />
+  <include layout="@layout/radio_status" />
+</ru.echo.radio.RadioIdentityLayout>

@@ -1,0 +1,10 @@
+{
+  "model.int8.onnx": {
+    "bytes": 242080937,
+    "sha256": "0f61ec8ca69517cb68e24531c5000053b80ab84cf7071cc294571edfae493462"
+  },
+  "tokens.txt": {
+    "bytes": 843,
+    "sha256": "c6a37fab667d53c37e66835c90083808daa116c3993c5e93ce518b5a3896de6e"
+  }
+}

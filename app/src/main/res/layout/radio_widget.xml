@@ -1,0 +1,24 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="12dp" android:paddingEnd="8dp"
+    android:background="@drawable/widget_background">
+    <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/ic_widget_symbol" android:importantForAccessibility="no" />
+    <ImageView android:layout_width="1dp" android:layout_height="30dp" android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp" android:src="@drawable/widget_divider" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/widget_name" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/channel_placeholder" android:textSize="16sp" android:textStyle="bold" android:textColor="#E8AD59"
+            android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+            android:gravity="center_vertical" android:layout_marginTop="4dp">
+            <ImageView android:id="@+id/widget_dot" android:layout_width="6dp" android:layout_height="6dp"
+                android:src="@drawable/widget_dot_offline" android:importantForAccessibility="no" />
+            <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginStart="5dp" android:text="@string/short_offline" android:textSize="10sp"
+                android:textColor="#9B9385" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+    <ImageButton android:id="@+id/widget_toggle" android:layout_width="48dp" android:layout_height="48dp"
+        android:layout_marginStart="4dp" android:padding="9dp" android:src="@drawable/ic_widget_play"
+        android:background="@android:color/transparent" android:contentDescription="@string/play" />
+</LinearLayout>

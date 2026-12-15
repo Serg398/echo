@@ -1,0 +1,100 @@
+<resources>
+    <string name="squelch">Шумодав</string>
+    <string name="squelch_enable">Включить шумодав</string>
+    <string name="squelch_disable">Выключить шумодав</string>
+    <string name="app_name">Эхо</string>
+    <string name="app_version">Версия %1$s (%2$d)</string>
+    <string name="widget_description">Канал, состояние эфира и кнопка воспроизведения</string>
+    <string name="transcript_widget_name">Эхо · Расшифровка</string>
+    <string name="transcript_widget_label" translatable="false"></string>
+    <string name="transcript_widget_description">Последняя распознанная фраза и состояние эфира</string>
+    <string name="widget_transcript_brand">ЭХО</string>
+    <string name="widget_speech_live">· Речь в эфире</string>
+    <string name="widget_listening">· Слушаем эфир</string>
+    <string name="widget_transcript_off">Текст выключен</string>
+    <string name="widget_transcript_error">Ошибка распознавания</string>
+    <string name="widget_enable_transcription">Включите «Текст» в приложении</string>
+    <string name="widget_transcript_empty">Здесь появится распознанная речь</string>
+    <string name="widget_quote">«%1$s»</string>
+    <string name="widget_transcript_preview">«Внимание, проводится проверка связи.»</string>
+    <string name="widget_time_preview" translatable="false">10:07:24</string>
+    <string name="transcript_title">Расшифровка</string>
+    <string name="transcript_model_label" translatable="false">(GigaAM-v4)</string>
+    <string name="transcript_toggle_label">Текст</string>
+    <string name="speech_detected">● Речь</string>
+    <string name="speech_waiting">○ Нет речи</string>
+    <string name="speech_inactive">○ Речь</string>
+    <string name="speech_detector_error">Детектор речи недоступен</string>
+    <string name="transcript_enable">Включить расшифровку</string>
+    <string name="transcript_disable">Выключить расшифровку</string>
+    <string name="transcript_start_radio">Включите эфир — здесь появятся сообщения.</string>
+    <string name="transcript_retry">Повторить</string>
+    <string name="transcript_clear">Очистить</string>
+    <string name="transcript_notice">Русская речь распознаётся на телефоне. Аудио не отправляется на сервер. Возможны ошибки в словах, позывных и числах. Последние 100 фраз хранятся в памяти до закрытия приложения.</string>
+    <string name="transcript_off">Распознавание выключено</string>
+    <string name="transcript_starting">Подготовка распознавания…</string>
+    <string name="transcript_stopping">Остановка распознавания…</string>
+    <string name="transcript_start">Включить распознавание</string>
+    <string name="transcript_stop">Остановить распознавание</string>
+    <string name="transcript_engine_error">Не удалось распознать звук. Попробуйте выключить и снова включить распознавание.</string>
+    <string name="settings">Настройки</string>
+    <string name="channels">Каналы</string>
+    <string name="add_channel">Добавить канал</string>
+    <string name="edit_channel">Изменить канал</string>
+    <string name="edit_named_channel">Изменить канал «%1$s»</string>
+    <string name="delete_channel">Удалить канал</string>
+    <string name="delete_channel_confirmation">Удалить канал «%1$s»?</string>
+    <string name="amoled_theme">AMOLED / Ночь</string>
+    <string name="amoled_theme_hint">Чёрный фон и приглушённые цвета для тёмного салона</string>
+    <string name="manage_channels">Управление каналами</string>
+    <string name="choose_named_channel">Выбрать канал. Сейчас: %1$s, %2$s</string>
+    <string name="channel_name">Имя</string>
+    <string name="channel_frequency">Частота</string>
+    <string name="channel_name_required">Введите имя канала</string>
+    <string name="channel_frequency_invalid">Введите частоту, например 100.000</string>
+    <string name="no_channels">Нет каналов</string>
+    <string name="channels_empty">Добавьте канал, затем выберите его в списке.</string>
+    <string name="select_channel">Выбрать канал</string>
+    <string name="channel_not_selected">Выберите канал</string>
+    <string name="frequency_not_set" translatable="false">—</string>
+    <string name="model_gigaam_v4" translatable="false">GigaAM-v4 CTC E2E INT8</string>
+    <string name="transcript_listening">Ожидаем речь. Текст появляется после фразы.</string>
+    <string name="link">Ссылка</string>
+    <string name="link_not_set">Не задана</string>
+    <string name="back">Назад</string>
+    <string name="back_arrow" translatable="false">‹</string>
+    <string name="chevron" translatable="false">›</string>
+    <string name="stream_link">Ссылка на стрим</string>
+    <string name="save">Сохранить</string>
+    <string name="frequency_label">ЧАСТОТА</string>
+    <string name="short_offline">Отключено</string>
+    <string name="short_connecting">Подключение</string>
+    <string name="short_buffering">Буферизация</string>
+    <string name="short_reconnecting">Переподключение</string>
+    <string name="short_reconnecting_countdown">Повтор через %1$d с</string>
+    <string name="short_missing_url">Нет канала</string>
+    <string name="short_error">Ошибка</string>
+    <string name="short_waiting">Ожидание</string>
+    <string name="live_label">ПРЯМОЙ ЭФИР</string>
+    <string name="channel_placeholder">Канал</string>
+    <string name="url_label">Адрес вашего эфира</string>
+    <string name="url_hint">Прямая HTTP- или HTTPS-ссылка на MP3, AAC или HLS.\nАдрес сохраняется на этом устройстве.</string>
+    <string name="invalid_url">Введите полный HTTP- или HTTPS-адрес потока, например http://radio.example/live.mp3</string>
+    <string name="play">Включить</string>
+    <string name="stop">Выключить</string>
+    <string name="connecting">Подключение…</string>
+    <string name="buffering">Загрузка потока…</string>
+    <string name="playing">В эфире</string>
+    <string name="reconnecting">Переподключение</string>
+    <string name="reconnecting_countdown">Переподключение через %1$d с</string>
+    <string name="disconnected">Не подключено</string>
+    <string name="waiting_audio">Ожидание аудиофокуса: звук временно занят другим приложением</string>
+    <string name="waiting_output">Ожидание доступного аудиовыхода</string>
+    <string name="waiting_playback">Ожидание воспроизведения…</string>
+    <string name="stream_ended">Поток завершён. Нажмите «Включить» для повторного подключения.</string>
+    <string name="short_ended">Завершено</string>
+    <string name="ready">Готово к воспроизведению</string>
+    <string name="missing_url">Добавьте канал в настройках</string>
+    <string name="playback_error">Не удалось воспроизвести поток. Нажмите, чтобы повторить.</string>
+    <string name="connection_error">Не удалось подключиться к плееру. Откройте приложение снова.</string>
+</resources>

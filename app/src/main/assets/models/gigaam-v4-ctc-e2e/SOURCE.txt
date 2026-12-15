@@ -1,0 +1,13 @@
+GigaAM-v4 CTC E2E INT8 (MIT), original model by Giga:
+https://huggingface.co/ai-sage/GigaAM-v4
+Original CTC revision: 5b81216afa29c8b5a1a3e64c424c8416e18c1e5b
+
+ONNX conversion and INT8 packaging by Maksim Popkov:
+https://huggingface.co/ai-babai/gigaam-v4-onnx/tree/d39e2a200f596315acef7003d246b65a73e9a327/ctc-e2e
+
+Integration reference (64 mel bins, 16 kHz mono, offline NeMo CTC):
+https://github.com/k2-fsa/sherpa/blob/master/docs/source/onnx/pretrained_models/offline-ctc/nemo/gigaam-v4.rst
+
+The Gradle task prepareGigaAmModel downloads model.int8.onnx and tokens.txt,
+verifies their SHA-256 checksums, and bundles them as generated assets.
+Large model files and download caches are not tracked in Git.

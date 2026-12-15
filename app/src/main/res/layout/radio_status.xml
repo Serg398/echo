@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="32dp" android:orientation="horizontal"
+    android:gravity="center" android:baselineAligned="false">
+    <View android:id="@+id/live_indicator" android:layout_width="5dp" android:layout_height="5dp"
+        android:background="@drawable/live_indicator" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/indicator_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginStart="7dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"
+        android:accessibilityLiveRegion="polite" android:text="@string/short_offline" android:textColor="@color/muted" android:textSize="12sp" />
+</LinearLayout>

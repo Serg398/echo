@@ -1,0 +1,14 @@
+<resources>
+    <color name="radio_mode_highlight">#20EFB568</color>
+    <integer name="radio_symbol_active_alpha">190</integer>
+    <color name="background">#191511</color>
+    <color name="panel">#272019</color>
+    <color name="amber">#EFB568</color>
+    <color name="cream">#F5E5CC</color>
+    <color name="muted">#B8A58A</color>
+    <color name="play_text">#302115</color>
+    <color name="status_playing">#83C995</color>
+    <color name="status_waiting">#E2AC58</color>
+    <color name="status_error">#E07868</color>
+    <color name="status_offline">#80766B</color>
+</resources>
