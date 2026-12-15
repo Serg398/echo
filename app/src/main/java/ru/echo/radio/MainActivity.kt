@@ -26,7 +26,15 @@ class MainActivity : ThemedActivity() {
     private val countdown = Runnable { render() }
     private val transcription by lazy { TranscriptionEngine.get(this) }
     private val speechDetector by lazy { SpeechDetector.get(this) }
-    private val speechObserver: (SpeechDetector.State) -> Unit = { renderSpeech(it) }
+    private val speechObserver: (SpeechDetector.State) -> Unit = { renderSpeech() }
+    private var renderedSpeechState: SpeechDetector.State? = null
+    private var renderedSpeechPlaying: Boolean? = null
+    private val speechRefresh = object : Runnable {
+        override fun run() {
+            renderSpeech()
+            uiHandler.postDelayed(this, 50)
+        }
+    }
     private var transcriptVisible = false
     private val transcriptObserver: (TranscriptionEngine.Snapshot) -> Unit = { renderTranscript(it) }
     private val listener = object : Player.Listener {
@@ -103,6 +111,7 @@ class MainActivity : ThemedActivity() {
         }
         transcription.observe(transcriptObserver)
         speechDetector.observe(speechObserver)
+        uiHandler.post(speechRefresh)
         stopObservingChannels = channels.observe { render() }
         updateIndicator(R.string.connecting, getColor(R.color.status_waiting))
         val future = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java)))
@@ -128,6 +137,7 @@ class MainActivity : ThemedActivity() {
         stopObservingVolume = null
         transcription.removeObserver(transcriptObserver)
         speechDetector.removeObserver(speechObserver)
+        uiHandler.removeCallbacks(speechRefresh)
         stopObservingChannels?.invoke()
         stopObservingChannels = null
         uiHandler.removeCallbacks(countdown)
@@ -198,12 +208,16 @@ class MainActivity : ThemedActivity() {
             else -> getColor(R.color.status_offline)
         }
         updateIndicator(message, color, countdownText)
-        renderSpeech(speechDetector.state)
+        renderSpeech()
         renderTranscript(transcription.snapshot)
     }
 
-    private fun renderSpeech(state: SpeechDetector.State) {
+    private fun renderSpeech() {
+        val state = speechDetector.playbackState
         val playing = controller?.isStreamPlaying == true
+        if (state == renderedSpeechState && playing == renderedSpeechPlaying) return
+        renderedSpeechState = state
+        renderedSpeechPlaying = playing
         findViewById<TextView>(R.id.speech_indicator).apply {
             setText(when {
                 state == SpeechDetector.State.ERROR -> R.string.speech_detector_error
@@ -284,7 +298,7 @@ class MainActivity : ThemedActivity() {
     private fun closeChannelPicker() {
         channelPickerOpen = false
         findViewById<android.view.View>(R.id.channel_picker).visibility = android.view.View.GONE
-        findViewById<android.view.View>(R.id.radio_body).visibility = android.view.View.VISIBLE
+        findViewById<android.view.View>(R.id.frequency_content).visibility = android.view.View.VISIBLE
         renderChannel()
     }
 
@@ -293,7 +307,7 @@ class MainActivity : ThemedActivity() {
         val list = content.findViewById<android.widget.LinearLayout>(R.id.channel_picker_list)
         list.removeAllViews()
         channelPickerOpen = true
-        findViewById<android.view.View>(R.id.radio_body).visibility = android.view.View.GONE
+        findViewById<android.view.View>(R.id.frequency_content).visibility = android.view.View.GONE
         content.visibility = android.view.View.VISIBLE
         val state = channels.snapshot
         state.channels.forEach { channel ->

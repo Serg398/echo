@@ -16,7 +16,9 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Low-latency VAD, independent of the slower phrase recognizer. Never changes playback PCM. */
 class SpeechDetector private constructor(context: Context) {
     enum class State { OFF, LISTENING, SPEECH, ERROR }
-    data class Activity(val through: Long = 0, val intervals: List<LongRange> = emptyList(), val available: Boolean = false)
+    data class Activity(val through: Long = 0, val intervals: List<LongRange> = emptyList(), val available: Boolean = false,
+        val speechIntervals: List<LongRange> = intervals, val preparing: Boolean = false)
+    internal val playbackClock = SpeechPlaybackClock()
     @Volatile var activity = Activity()
         private set
     @Volatile var squelchEnabled = false
@@ -32,8 +34,14 @@ class SpeechDetector private constructor(context: Context) {
     private val epoch = AtomicInteger()
     @Volatile private var generation = 0
     @Volatile private var queue: ArrayBlockingQueue<Packet>? = null
-    var state = State.OFF
+    @Volatile var state = State.OFF
         private set
+    val playbackState: State get() {
+        if (state == State.OFF || state == State.ERROR) return state
+        val frame = playbackClock.sourceFrame() ?: return State.LISTENING
+        val detected = activity
+        return if (detected.available && detected.speechIntervals.any { frame in it }) State.SPEECH else State.LISTENING
+    }
 
     fun observe(listener: (State) -> Unit) { listeners.add(listener); listener(state) }
     fun removeObserver(listener: (State) -> Unit) { listeners.remove(listener) }
@@ -47,7 +55,7 @@ class SpeechDetector private constructor(context: Context) {
         if (active == (queue != null)) return
         val token = ++generation
         queue = null
-        activity = Activity()
+        activity = Activity(preparing = active)
         if (!active) { publish(State.OFF); return }
         val packets = ArrayBlockingQueue<Packet>(16)
         queue = packets
@@ -68,6 +76,8 @@ class SpeechDetector private constructor(context: Context) {
                 var speaking = false
                 val intervals = mutableListOf<LongRange>()
                 var speechStart: Long? = null
+                var indicatorStart: Long? = null
+                val indicatorIntervals = mutableListOf<LongRange>()
                 fun report(value: Boolean) {
                     if (speaking == value) return
                     speaking = value
@@ -89,17 +99,25 @@ class SpeechDetector private constructor(context: Context) {
                         rate = packet.rate; currentEpoch = packet.epoch
                         resampler = Pcm16Resampler(rate)
                         intervals.clear(); speechStart = null
+                        indicatorIntervals.clear(); indicatorStart = null
                     }
                     vad.acceptWaveform(resampler!!.convert(PcmMono.convert(packet.pcm, packet.channels)))
                     val detected = vad.isSpeechDetected()
                     val end = packet.start + packet.pcm.size / (packet.channels * 2)
+                    // The gate's pre-roll includes quiet lead-in; it must not light the indicator.
+                    if (detected && indicatorStart == null) indicatorStart = packet.start
+                    if (!detected && indicatorStart != null) {
+                        indicatorIntervals.add(indicatorStart!!..end); indicatorStart = null
+                    }
+                    indicatorIntervals.removeAll { it.last < end - rate * 5L }
                     if (detected && speechStart == null) speechStart = maxOf(0L, packet.start - SpeechTiming.preRollFrames(rate))
                     if (!detected && speechStart != null) {
                         intervals.add(speechStart!!..end); speechStart = null
                     }
                     intervals.removeAll { it.last < end - rate * 5L }
                     if (token == generation && packet.epoch == epoch.get()) {
-                        activity = Activity(end, intervals.toList() + listOfNotNull(speechStart?.let { it..end }), true)
+                        activity = Activity(end, intervals.toList() + listOfNotNull(speechStart?.let { it..end }), true,
+                            indicatorIntervals.toList() + listOfNotNull(indicatorStart?.let { it..end }))
                     }
                     report(detected)
                     // Completed phrases are not needed here; do not retain their audio.
@@ -128,7 +146,7 @@ class SpeechDetector private constructor(context: Context) {
         }
     }
 
-    fun discontinuity() { queue?.clear(); epoch.incrementAndGet(); activity = Activity() }
+    fun discontinuity() { queue?.clear(); epoch.incrementAndGet(); activity = Activity(preparing = queue != null); playbackClock.reset() }
 
     companion object {
         @Volatile private var instance: SpeechDetector? = null

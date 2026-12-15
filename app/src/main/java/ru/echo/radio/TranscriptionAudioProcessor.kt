@@ -13,6 +13,11 @@ class TranscriptionAudioProcessor(private val engine: TranscriptionEngine,
     private val speechDetector: SpeechDetector? = null) : BaseAudioProcessor() {
     private val gate = SpeechGate()
     private var sourceFrames = 0L
+    private var inputPresentationTimeUs = C.TIME_UNSET
+    private var clockStarted = false
+    private var delayRecorded = false
+
+    internal fun setInputPresentationTimeUs(value: Long) { inputPresentationTimeUs = value }
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
         if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) throw UnhandledAudioFormatException(inputAudioFormat)
         return inputAudioFormat
@@ -22,6 +27,11 @@ class TranscriptionAudioProcessor(private val engine: TranscriptionEngine,
         // Media3 also calls processors with EMPTY_BUFFER while draining the pipeline.
         // Replacing an empty output would reuse the same shared buffer and put it into itself.
         if (!inputBuffer.hasRemaining()) return
+        if (!clockStarted && inputPresentationTimeUs != C.TIME_UNSET) {
+            speechDetector?.playbackClock?.begin(inputPresentationTimeUs, inputAudioFormat.sampleRate)
+            clockStarted = true
+        }
+        val startFrame = sourceFrames
         engine.offer(inputBuffer, inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
         speechDetector?.offer(inputBuffer, inputAudioFormat.sampleRate, inputAudioFormat.channelCount, sourceFrames)
         sourceFrames += inputBuffer.remaining() / (inputAudioFormat.channelCount * 2)
@@ -29,6 +39,11 @@ class TranscriptionAudioProcessor(private val engine: TranscriptionEngine,
         val output = replaceOutputBuffer(inputBuffer.remaining())
         gate.process(inputBuffer, output, inputAudioFormat.sampleRate, inputAudioFormat.channelCount,
             squelchEnabled, speechDetector?.activity ?: SpeechDetector.Activity())
+        if (!delayRecorded && gate.pendingBytes > 0) {
+            speechDetector?.playbackClock?.introduceDelay(startFrame,
+                gate.pendingBytes.toLong() / (inputAudioFormat.channelCount * 2))
+            delayRecorded = true
+        }
         output.flip()
     }
 
@@ -37,6 +52,8 @@ class TranscriptionAudioProcessor(private val engine: TranscriptionEngine,
         speechDetector?.discontinuity()
         gate.reset()
         sourceFrames = 0
+        clockStarted = false
+        delayRecorded = false
     }
 
     override fun onQueueEndOfStream() {

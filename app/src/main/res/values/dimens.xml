@@ -1,4 +1,5 @@
 <resources>
+    <dimen name="channels_bar_height">48dp</dimen>
     <dimen name="radio_glow_radius">70dp</dimen>
     <dimen name="radio_symbol_width">104dp</dimen>
     <dimen name="radio_symbol_height">76dp</dimen>

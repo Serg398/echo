@@ -85,10 +85,14 @@ class PlaybackService : MediaSessionService() {
         speechDetector.setSquelchEnabled(preferences.getBoolean("squelch_enabled", false))
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
-                enableAudioOutputPlaybackParams: Boolean): AudioSink = DefaultAudioSink.Builder(context)
-                .setEnableFloatOutput(false)
-                .setAudioProcessors(arrayOf(TranscriptionAudioProcessor(transcription, speechDetector)))
-                .build()
+                enableAudioOutputPlaybackParams: Boolean): AudioSink {
+                val processor = TranscriptionAudioProcessor(transcription, speechDetector)
+                val sink = DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(false)
+                    .setAudioProcessors(arrayOf(processor))
+                    .build()
+                return SpeechTimedAudioSink(sink, processor, speechDetector)
+            }
         }
         // One retry owner: avoid hidden loader retries with different intervals.
         val sources = DefaultMediaSourceFactory(this).setLoadErrorHandlingPolicy(

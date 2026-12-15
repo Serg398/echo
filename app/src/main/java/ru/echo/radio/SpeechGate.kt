@@ -34,7 +34,7 @@ internal class SpeechGate {
             // If detection fails or falls behind, keep audio audible instead of losing speech.
             // Quiet frames are provisional: a subsequent VAD result can still mark them as speech.
             val reliable = activity.available && activity.through - delayedFrame > SpeechTiming.preRollFrames(rate)
-            val open = !enabled || !reliable || activity.intervals.any { delayedFrame in it }
+            val open = !enabled || (!activity.preparing && (!reliable || activity.intervals.any { delayedFrame in it }))
             val target = if (open) 1f else 0f
             gain = if (target > gain) minOf(target, gain + ramp) else maxOf(target, gain - ramp)
             repeat(channels) {

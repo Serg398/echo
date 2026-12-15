@@ -1,12 +1,10 @@
-<ru.echo.radio.RadioBodyLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
-    <include android:id="@+id/frequency_content" layout="@layout/radio_identity"
-        android:layout_width="match_parent" android:layout_height="match_parent" />
-    <LinearLayout android:id="@+id/lower_half" android:layout_width="match_parent" android:layout_height="0dp"
-        android:orientation="vertical" android:visibility="gone">
-        <View android:layout_width="match_parent" android:layout_height="1dp"
-            android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_marginTop="6dp" android:layout_marginBottom="6dp"
-            android:background="@drawable/radio_controls_divider" android:importantForAccessibility="no" />
-        <include layout="@layout/transcript_panel" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-    </LinearLayout>
+<ru.echo.radio.RadioBodyLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+  <FrameLayout android:id="@+id/radio_identity_area" android:layout_width="match_parent" android:layout_height="match_parent">
+    <include android:id="@+id/frequency_content" layout="@layout/radio_identity" android:layout_width="match_parent" android:layout_height="match_parent" />
+    <include layout="@layout/dialog_channel_picker" android:id="@+id/channel_picker" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
+  </FrameLayout>
+  <LinearLayout android:id="@+id/lower_half" android:layout_width="match_parent" android:layout_height="0dp" android:orientation="vertical" android:visibility="gone">
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:layout_marginTop="6dp" android:layout_marginBottom="6dp" android:background="@drawable/radio_controls_divider" android:importantForAccessibility="no" />
+    <include layout="@layout/transcript_panel" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+  </LinearLayout>
 </ru.echo.radio.RadioBodyLayout>

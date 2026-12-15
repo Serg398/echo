@@ -6,6 +6,27 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class SpeechGateTest {
+    @Test fun coldDetectorPreparationDoesNotLeakNoiseAndDisablingStillWorks() {
+        val gate = SpeechGate()
+        fun render(enabled: Boolean, activity: SpeechDetector.Activity): ByteBuffer {
+            val input = ByteBuffer.allocate(2000).order(ByteOrder.LITTLE_ENDIAN)
+            repeat(1000) { input.putShort(1000) }
+            input.flip()
+            return ByteBuffer.allocate(2000).order(ByteOrder.LITTLE_ENDIAN).also {
+                gate.process(input, it, 1000, 1, enabled, activity)
+                it.flip()
+            }
+        }
+        repeat(3) {
+            val output = render(true, SpeechDetector.Activity(preparing = true))
+            while (output.hasRemaining()) assertEquals(0, output.short.toInt())
+        }
+        val ready = render(true, SpeechDetector.Activity(5000, listOf(0L..5000L), true))
+        assertEquals(1000, ready.getShort(100).toInt())
+        val disabled = render(false, SpeechDetector.Activity(preparing = true))
+        assertEquals(1000, disabled.getShort(100).toInt())
+    }
+
     @Test fun lateSpeechDecisionPreservesQuietBeginning() {
         val gate = SpeechGate()
         val rendered = java.io.ByteArrayOutputStream()

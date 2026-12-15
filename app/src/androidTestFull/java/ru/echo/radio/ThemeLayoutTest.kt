@@ -37,6 +37,13 @@ class ThemeLayoutTest {
                     val button = root.findViewById<TextView>(R.id.channels_toggle)
                     val rect = Rect(0, 0, button.width, button.height)
                     panel.offsetDescendantRectToMyCoords(button, rect)
+                    if (landscape) {
+                        val transcript = root.findViewById<android.view.View>(R.id.transcript_panel)
+                        val transcriptBounds = Rect(0, 0, transcript.width, transcript.height)
+                        panel.offsetDescendantRectToMyCoords(transcript, transcriptBounds)
+                        assertEquals("Landscape transcript must start beside Channels, without an empty toolbar row",
+                            rect.top, transcriptBounds.top)
+                    }
                     val actual = listOf(rect.left, rect.top, rect.right, rect.bottom, button.baseline,
                         button.paddingLeft, button.paddingTop, button.paddingRight, button.paddingBottom,
                         button.translationY.toInt())

@@ -1,11 +1,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="@dimen/radio_status_height" android:orientation="horizontal"
     android:gravity="center" android:baselineAligned="false">
-    <View android:id="@+id/live_indicator" android:layout_width="5dp" android:layout_height="5dp"
+    <View android:id="@+id/live_indicator" android:layout_width="7dp" android:layout_height="7dp"
         android:background="@drawable/live_indicator" android:importantForAccessibility="no" />
     <TextView android:id="@+id/indicator_label" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginStart="7dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false"
-        android:accessibilityLiveRegion="polite" android:text="@string/short_offline" android:textColor="@color/muted" android:textSize="12sp" />
+        android:accessibilityLiveRegion="polite" android:text="@string/short_offline" android:textColor="@color/muted" android:textSize="15sp" />
     <ImageView android:id="@+id/volume_muted" android:layout_width="16dp" android:layout_height="16dp"
         android:layout_marginStart="8dp" android:src="@drawable/ic_volume_off" android:tint="@color/amber"
         android:visibility="gone" android:contentDescription="@string/media_volume_muted" />

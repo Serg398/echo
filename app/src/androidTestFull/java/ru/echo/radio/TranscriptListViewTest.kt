@@ -37,7 +37,7 @@ class TranscriptListViewTest {
                 root.showTranscript(true, animate = false)
                 measure()
                 val body = root.findViewById<RadioBodyLayout>(R.id.radio_body)
-                val receiver = root.findViewById<android.view.View>(R.id.frequency_content)
+                val receiver = root.findViewById<android.view.View>(R.id.radio_identity_area)
                 val transcript = root.findViewById<android.view.View>(R.id.lower_half)
                 if (landscape) {
                     val available = body.width - body.paddingLeft - body.paddingRight

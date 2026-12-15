@@ -9,7 +9,7 @@ import android.widget.LinearLayout
 class RadioBodyLayout(context: Context, attrs: AttributeSet? = null) : LinearLayout(context, attrs) {
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val horizontal = orientation == HORIZONTAL
-        val identity = findViewById<View>(R.id.frequency_content)
+        val identity = findViewById<View>(R.id.radio_identity_area)
         val transcript = findViewById<View>(R.id.lower_half)
         val expanded = transcript.visibility != GONE
         val available = if (horizontal) MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
