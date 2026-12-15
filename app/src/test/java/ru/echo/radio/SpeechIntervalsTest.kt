@@ -4,6 +4,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SpeechIntervalsTest {
+    @Test fun delayedEndConfirmationDoesNotPassTheNoiseAfterSpeech() {
+        val history = SpeechIntervals(600, 5000,
+            (SpeechTiming.VAD_SILENCE_MS - SpeechTiming.SPEECH_TAIL_MS).toLong())
+        history.update(true, 1000, 1100)
+        history.update(true, 2300, 2350)
+        // Voice ended at 2000 ms. Silero reported silence 350 ms later.
+        assertEquals(listOf(400L..2000L), history.update(false, 2350, 2400))
+    }
+
     @Test fun gateLeadInDoesNotChangeIndicatorBoundaries() {
         val gate = SpeechIntervals(600, 5000)
         val indicator = SpeechIntervals(0, 5000)

@@ -90,7 +90,7 @@ class SpeechDetector private constructor(context: Context) {
                     sileroVadModelConfig = SileroVadModelConfig(
                         model = "models/silero-vad/silero_vad.onnx",
                         threshold = 0.5f, minSpeechDuration = 0.128f,
-                        minSilenceDuration = 0.35f, maxSpeechDuration = 8f),
+                        minSilenceDuration = SpeechTiming.VAD_SILENCE_MS / 1000f, maxSpeechDuration = 8f),
                     sampleRate = 16000, numThreads = 1))
                 var rate = 0
                 var currentEpoch = -1
@@ -126,8 +126,9 @@ class SpeechDetector private constructor(context: Context) {
                         resampler = Pcm16Resampler(rate)
                         hiss = HissDetector()
                         startup = StartupSilence(rate)
-                        gateIntervals = SpeechIntervals(SpeechTiming.preRollFrames(rate), rate * 5L)
-                        indicatorIntervals = SpeechIntervals(0, rate * 5L)
+                        val confirmation = rate.toLong() * (SpeechTiming.VAD_SILENCE_MS - SpeechTiming.SPEECH_TAIL_MS) / 1000
+                        gateIntervals = SpeechIntervals(SpeechTiming.preRollFrames(rate), rate * 5L, confirmation)
+                        indicatorIntervals = SpeechIntervals(0, rate * 5L, confirmation)
                     }
                     val samples = resampler!!.convert(packet.pcm, packet.channels)
                     hiss.accept(samples)
