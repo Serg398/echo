@@ -47,16 +47,13 @@
     <string name="amoled_theme">AMOLED / Ночь</string>
     <string name="amoled_theme_hint">Чёрный фон и приглушённые цвета для тёмного салона</string>
     <string name="manage_channels">Управление каналами</string>
-    <string name="choose_named_channel">Выбрать канал. Сейчас: %1$s, %2$s</string>
+    <string name="choose_named_channel">Выбрать канал. Сейчас: %1$s</string>
     <string name="channel_name">Имя</string>
-    <string name="channel_frequency">Частота</string>
     <string name="channel_name_required">Введите имя канала</string>
-    <string name="channel_frequency_invalid">Введите частоту, например 100.000</string>
     <string name="no_channels">Нет каналов</string>
     <string name="channels_empty">Добавьте канал, затем выберите его в списке.</string>
     <string name="select_channel">Выбрать канал</string>
     <string name="channel_not_selected">Выберите канал</string>
-    <string name="frequency_not_set" translatable="false">—</string>
     <string name="model_gigaam_v4" translatable="false">GigaAM-v4 CTC E2E INT8</string>
     <string name="transcript_listening">Ожидаем речь. Текст появляется после фразы.</string>
     <string name="link">Ссылка</string>
@@ -66,7 +63,6 @@
     <string name="chevron" translatable="false">›</string>
     <string name="stream_link">Ссылка на стрим</string>
     <string name="save">Сохранить</string>
-    <string name="frequency_label">ЧАСТОТА</string>
     <string name="short_offline">Отключено</string>
     <string name="short_connecting">Подключение</string>
     <string name="short_buffering">Буферизация</string>
@@ -97,4 +93,5 @@
     <string name="missing_url">Добавьте канал в настройках</string>
     <string name="playback_error">Не удалось воспроизвести поток. Нажмите, чтобы повторить.</string>
     <string name="connection_error">Не удалось подключиться к плееру. Откройте приложение снова.</string>
+    <string name="media_volume_muted">Громкость мультимедиа выключена</string>
 </resources>

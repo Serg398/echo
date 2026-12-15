@@ -23,7 +23,7 @@ class ChannelStore(context: Context,
         }
         // Only migrate an explicitly saved legacy URL; fresh installs have no channels.
         val url = preferences.getString("stream_url", null).orEmpty().trim()
-        val channel = RadioChannel("legacy-default", legacyChannelName, "", url)
+        val channel = RadioChannel("legacy-default", legacyChannelName, url)
         val migrated = if (url.isBlank()) ChannelSnapshot(emptyList(), null)
             else ChannelSnapshot(listOf(channel), channel.id)
         write(migrated)
@@ -33,7 +33,7 @@ class ChannelStore(context: Context,
     fun save(channel: RadioChannel) = synchronized(preferences) {
         val value = channel.normalized()
         require(value.id.isNotBlank() && value.name.isNotBlank())
-        require(RadioChannel.validFrequency(value.frequency) && StreamPlayback.validUrl(value.url))
+        require(StreamPlayback.validUrl(value.url))
         val current = snapshot
         val existing = current.channels.any { it.id == value.id }
         val updated = if (existing) current.channels.map { if (it.id == value.id) value else it }
@@ -68,7 +68,7 @@ class ChannelStore(context: Context,
         val array = JSONArray()
         value.channels.forEach { channel ->
             array.put(JSONObject().put("id", channel.id).put("name", channel.name)
-                .put("frequency", channel.frequency).put("url", channel.url))
+                .put("url", channel.url))
         }
         val json = JSONObject().put("channels", array).put("selectedId", value.selectedId ?: JSONObject.NULL)
         preferences.edit().putString(DATA_KEY, json.toString()).apply()
@@ -79,7 +79,7 @@ class ChannelStore(context: Context,
         val array = json.getJSONArray("channels")
         val channels = (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
-            RadioChannel(item.getString("id"), item.getString("name"), item.getString("frequency"), item.getString("url"))
+            RadioChannel(item.getString("id"), item.getString("name"), item.getString("url"))
         }
         require(channels.map { it.id }.distinct().size == channels.size)
         return ChannelSnapshot(channels, if (json.isNull("selectedId")) null else json.getString("selectedId"))

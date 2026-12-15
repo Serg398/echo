@@ -28,7 +28,7 @@ jobs:
       - name: Check version metadata
         run: python3 scripts/release-metadata.py
       - name: Tests, lint and debug build
-        run: ./gradlew testDebugUnitTest lintDebug assembleDebug -PtargetAbi=arm64-v8a --no-configuration-cache --console=plain
+        run: ./gradlew testFullDebugUnitTest testLiteDebugUnitTest lintFullDebug lintLiteDebug assembleFullDebug assembleLiteDebug -PtargetAbi=arm64-v8a --no-configuration-cache --console=plain
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

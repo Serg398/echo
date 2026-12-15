@@ -50,6 +50,7 @@ class RadioWidget : AppWidgetProvider() {
                 Intent(context, PlaybackService::class.java).setAction(ACTION_TOGGLE),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return RemoteViews(context.packageName, R.layout.radio_widget).apply {
+                setViewVisibility(R.id.widget_muted, if (MediaVolume.get(context).isMuted) android.view.View.VISIBLE else android.view.View.GONE)
                 setTextViewText(R.id.widget_name, channel?.name ?: context.getString(R.string.app_name))
                 setTextViewText(R.id.widget_status, context.getString(status))
                 setImageViewResource(R.id.widget_dot, when {

@@ -116,10 +116,7 @@ class ChannelsIntegrationTest {
                 assertTrue(editor.isShowing)
                 assertNotNull(editor.findViewById<EditText>(R.id.channel_name_input).error)
                 editor.findViewById<EditText>(R.id.channel_name_input).setText("Север")
-                editor.findViewById<EditText>(R.id.channel_frequency_input).setText("0")
                 save.performClick()
-                assertNotNull(editor.findViewById<EditText>(R.id.channel_frequency_input).error)
-                editor.findViewById<EditText>(R.id.channel_frequency_input).setText("145,500")
                 editor.findViewById<EditText>(R.id.channel_url_input).setText("ftp://invalid.example")
                 save.performClick()
                 assertNotNull(editor.findViewById<EditText>(R.id.channel_url_input).error)
@@ -128,7 +125,6 @@ class ChannelsIntegrationTest {
                 save.performClick()
                 assertFalse(editor.isShowing)
                 assertEquals("Север", store.snapshot.selected?.name)
-                assertEquals("145.500", store.snapshot.selected?.frequency)
             }
             val second = store.snapshot.selected!!
             await("Adding a selected channel did not switch the stream") {
@@ -140,7 +136,6 @@ class ChannelsIntegrationTest {
                 position = player.currentPosition
                 val editor = channels!!.showChannelEditor(second.id)
                 editor.findViewById<EditText>(R.id.channel_name_input).setText("Север 2")
-                editor.findViewById<EditText>(R.id.channel_frequency_input).setText("146.125")
                 editor.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
             }
             await("Metadata edit did not reach the media session") {
@@ -148,7 +143,7 @@ class ChannelsIntegrationTest {
             }
             instrumentation.runOnMainSync {
                 assertTrue(player.isStreamPlaying)
-                assertTrue("Editing name/frequency must not restart the audio: before=$position, after=${player.currentPosition}", player.currentPosition >= position - 100)
+                assertTrue("Editing name must not restart the audio: before=$position, after=${player.currentPosition}", player.currentPosition >= position - 100)
                 val notification = context.getSystemService(NotificationManager::class.java).activeNotifications
                     .first { it.id == PlaybackNotification.ID }.notification
                 assertEquals("Север 2", notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString())

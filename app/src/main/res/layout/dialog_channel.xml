@@ -9,11 +9,6 @@
         <EditText android:id="@+id/channel_name_input" style="@style/ChannelField"
             android:inputType="textCapSentences" android:imeOptions="actionNext" android:maxLength="80" />
         <TextView style="@style/ChannelFieldLabel" android:layout_marginTop="10dp"
-            android:text="@string/channel_frequency" android:labelFor="@id/channel_frequency_input" />
-        <EditText android:id="@+id/channel_frequency_input" style="@style/ChannelField"
-            android:inputType="numberDecimal" android:digits="0123456789.," android:imeOptions="actionNext"
-            android:maxLength="16" android:hint="100.000" />
-        <TextView style="@style/ChannelFieldLabel" android:layout_marginTop="10dp"
             android:text="@string/stream_link" android:labelFor="@id/channel_url_input" />
         <EditText android:id="@+id/channel_url_input" style="@style/ChannelField"
             android:inputType="textUri" android:imeOptions="actionDone" android:autofillHints=""

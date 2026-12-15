@@ -19,6 +19,7 @@ class MainActivity : ThemedActivity() {
     private val preferences by lazy { getSharedPreferences("radio", MODE_PRIVATE) }
     private val channels by lazy { ChannelStore(this) }
     private var stopObservingChannels: (() -> Unit)? = null
+    private var stopObservingVolume: (() -> Unit)? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private val uiHandler = Handler(Looper.getMainLooper())
@@ -95,6 +96,11 @@ class MainActivity : ThemedActivity() {
 
     override fun onStart() {
         super.onStart()
+        volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        stopObservingVolume = MediaVolume.get(this).observe { muted ->
+            findViewById<android.view.View>(R.id.volume_muted).visibility =
+                if (muted) android.view.View.VISIBLE else android.view.View.GONE
+        }
         transcription.observe(transcriptObserver)
         speechDetector.observe(speechObserver)
         stopObservingChannels = channels.observe { render() }
@@ -118,6 +124,8 @@ class MainActivity : ThemedActivity() {
     }
 
     override fun onStop() {
+        stopObservingVolume?.invoke()
+        stopObservingVolume = null
         transcription.removeObserver(transcriptObserver)
         speechDetector.removeObserver(speechObserver)
         stopObservingChannels?.invoke()
@@ -152,8 +160,8 @@ class MainActivity : ThemedActivity() {
         renderChannel()
         val player = controller ?: return
         val active = player.playWhenReady
+        findViewById<RadioSurfaceLayout>(R.id.frequency_panel).setOnAir(player.isStreamPlaying)
         findViewById<android.widget.ImageView>(R.id.radio_symbol).apply {
-            background.level = if (player.isStreamPlaying) 1 else 0
             imageAlpha = if (player.isStreamPlaying) resources.getInteger(R.integer.radio_symbol_active_alpha) else 64
         }
         val selectedChannel = channels.snapshot.selected
@@ -208,6 +216,11 @@ class MainActivity : ThemedActivity() {
     }
 
     private fun renderTranscript(value: TranscriptionEngine.Snapshot) {
+        if (!BuildConfig.SPEECH_RECOGNITION) {
+            findViewById<android.view.View>(R.id.transcript_toggle).visibility = android.view.View.GONE
+            findViewById<RadioLayout>(R.id.root).showTranscript(false, animate = false)
+            return
+        }
         findViewById<android.view.View>(R.id.transcript_toggle).apply {
             isSelected = transcriptVisible
             contentDescription = getString(if (transcriptVisible) R.string.transcript_disable else R.string.transcript_enable)
@@ -265,13 +278,13 @@ class MainActivity : ThemedActivity() {
         }
         findViewById<android.view.View>(R.id.channels_toggle).isSelected = channelPickerOpen
         findViewById<android.view.View>(R.id.channels_toggle).contentDescription = if (channelPickerOpen || channel == null)
-            getString(R.string.select_channel) else getString(R.string.choose_named_channel, channel.name, channel.frequency)
+            getString(R.string.select_channel) else getString(R.string.choose_named_channel, channel.name)
     }
 
     private fun closeChannelPicker() {
         channelPickerOpen = false
         findViewById<android.view.View>(R.id.channel_picker).visibility = android.view.View.GONE
-        findViewById<android.view.View>(R.id.frequency_content).visibility = android.view.View.VISIBLE
+        findViewById<android.view.View>(R.id.radio_body).visibility = android.view.View.VISIBLE
         renderChannel()
     }
 
@@ -280,17 +293,13 @@ class MainActivity : ThemedActivity() {
         val list = content.findViewById<android.widget.LinearLayout>(R.id.channel_picker_list)
         list.removeAllViews()
         channelPickerOpen = true
-        findViewById<android.view.View>(R.id.frequency_content).visibility = android.view.View.GONE
+        findViewById<android.view.View>(R.id.radio_body).visibility = android.view.View.GONE
         content.visibility = android.view.View.VISIBLE
         val state = channels.snapshot
         state.channels.forEach { channel ->
             val row = layoutInflater.inflate(R.layout.channel_picker_row, list, false)
             row.isSelected = state.selected?.id == channel.id
             row.findViewById<TextView>(R.id.channel_row_name).text = channel.name
-            row.findViewById<TextView>(R.id.channel_row_frequency).apply {
-                text = channel.frequency
-                setTextColor(getColor(if (row.isSelected) R.color.amber else R.color.muted))
-            }
             row.findViewById<android.view.View>(R.id.channel_selected).visibility =
                 if (row.isSelected) android.view.View.VISIBLE else android.view.View.INVISIBLE
             row.setOnClickListener { channels.select(channel.id); closeChannelPicker(); render() }

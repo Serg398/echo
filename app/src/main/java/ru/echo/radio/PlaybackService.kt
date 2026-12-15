@@ -238,6 +238,7 @@ class PlaybackService : MediaSessionService() {
         val player = streamPlayer ?: return
         val requested = player.playWhenReady && player.mediaItemCount > 0
         val manager = getSystemService(NotificationManager::class.java)
+        MediaVolume.get(this).setPlaybackActive(requested)
         RadioWidget.publish(this, requested, player.isPlaying)
         if (requested) {
             val notification = playbackNotification.build(mediaSession, player, true)
@@ -267,6 +268,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         destroying = true
+        MediaVolume.get(this).setPlaybackActive(false)
         stopObservingTranscriptWidget?.invoke()
         stopObservingTranscriptWidget = null
         RadioWidget.publish(this, false, false)

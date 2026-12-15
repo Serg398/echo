@@ -1,4 +1,12 @@
 <resources>
+    <dimen name="radio_glow_radius">70dp</dimen>
+    <dimen name="radio_symbol_width">104dp</dimen>
+    <dimen name="radio_symbol_height">76dp</dimen>
+    <dimen name="radio_identity_padding">8dp</dimen>
+    <dimen name="radio_name_spacing">28dp</dimen>
+    <dimen name="radio_name_min_height">40dp</dimen>
+    <dimen name="radio_status_height">28dp</dimen>
+    <dimen name="channel_name_text_size">32sp</dimen>
     <dimen name="screen_horizontal_padding">20dp</dimen>
     <dimen name="screen_vertical_padding">8dp</dimen>
     <dimen name="transcript_panel_top_padding">8dp</dimen>

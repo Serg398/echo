@@ -32,7 +32,6 @@ class ChannelsActivity : ThemedActivity() {
         if (savedInstanceState?.getBoolean("editor_open") == true) {
             showChannelEditor(savedInstanceState.getString("editing_id"), listOf(
                 savedInstanceState.getString("draft_name").orEmpty(),
-                savedInstanceState.getString("draft_frequency").orEmpty(),
                 savedInstanceState.getString("draft_url").orEmpty()))
         }
     }
@@ -47,11 +46,8 @@ class ChannelsActivity : ThemedActivity() {
         state.channels.forEach { channel ->
             val row = layoutInflater.inflate(R.layout.channel_row, list, false)
             row.findViewById<TextView>(R.id.channel_row_name).text = channel.name
-            row.findViewById<TextView>(R.id.channel_row_frequency).text = channel.frequency
             row.isSelected = state.selected?.id == channel.id
             row.findViewById<View>(R.id.channel_selected).visibility = if (row.isSelected) View.VISIBLE else View.INVISIBLE
-            row.findViewById<TextView>(R.id.channel_row_frequency)
-                .setTextColor(getColor(if (row.isSelected) R.color.amber else R.color.muted))
             row.setOnClickListener { channels.select(channel.id); renderChannels() }
             row.findViewById<View>(R.id.edit_channel_button).apply {
                 contentDescription = getString(R.string.edit_named_channel, channel.name)
@@ -66,9 +62,9 @@ class ChannelsActivity : ThemedActivity() {
         editingId = id
         val channel = channels.snapshot.channels.firstOrNull { it.id == id }
         val content = layoutInflater.inflate(R.layout.dialog_channel, null)
-        val inputs = listOf(R.id.channel_name_input, R.id.channel_frequency_input, R.id.channel_url_input)
+        val inputs = listOf(R.id.channel_name_input, R.id.channel_url_input)
             .map { content.findViewById<EditText>(it) }
-        val values = draft ?: listOf(channel?.name.orEmpty(), channel?.frequency.orEmpty(), channel?.url.orEmpty())
+        val values = draft ?: listOf(channel?.name.orEmpty(), channel?.url.orEmpty())
         inputs.forEachIndexed { index, input -> input.setText(values[index]) }
         fields = inputs
         val builder = AlertDialog.Builder(this).setTitle(if (channel == null) R.string.add_channel else R.string.edit_channel)
@@ -81,11 +77,10 @@ class ChannelsActivity : ThemedActivity() {
         run {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val value = RadioChannel(id ?: UUID.randomUUID().toString(), inputs[0].text.toString(),
-                    inputs[1].text.toString(), inputs[2].text.toString()).normalized()
+                    inputs[1].text.toString()).normalized()
                 val invalid = when {
                     value.name.isBlank() -> 0 to R.string.channel_name_required
-                    !RadioChannel.validFrequency(value.frequency) -> 1 to R.string.channel_frequency_invalid
-                    !StreamPlayback.validUrl(value.url) -> 2 to R.string.invalid_url
+                    !StreamPlayback.validUrl(value.url) -> 1 to R.string.invalid_url
                     else -> null
                 }
                 if (invalid != null) {
@@ -105,7 +100,7 @@ class ChannelsActivity : ThemedActivity() {
                         channels.delete(channel.id); renderChannels(); dialog.dismiss()
                     }.show()
             }
-            inputs[2].setOnEditorActionListener { _, action, _ ->
+            inputs[1].setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_DONE) { dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); true }
                 else false
             }
@@ -128,7 +123,7 @@ class ChannelsActivity : ThemedActivity() {
         outState.putBoolean("editor_open", editor?.isShowing == true)
         outState.putString("editing_id", editingId)
         fields?.let { outState.putString("draft_name", it[0].text.toString())
-            outState.putString("draft_frequency", it[1].text.toString()); outState.putString("draft_url", it[2].text.toString()) }
+            outState.putString("draft_url", it[1].text.toString()) }
         super.onSaveInstanceState(outState)
     }
 

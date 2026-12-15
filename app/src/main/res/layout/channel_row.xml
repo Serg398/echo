@@ -1,13 +1,11 @@
 ﻿<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
     android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp"
-    android:paddingEnd="4dp" android:paddingTop="10dp" android:paddingBottom="10dp" android:minHeight="76dp"
+    android:paddingEnd="4dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:minHeight="60dp"
     android:background="@drawable/channel_row_background" android:clickable="true" android:focusable="true">
     <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
         <TextView android:id="@+id/channel_row_name" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textColor="@color/cream" android:textSize="16sp" android:maxLines="2" android:ellipsize="end" />
-        <TextView android:id="@+id/channel_row_frequency" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="4dp" android:textColor="@color/muted" android:textSize="13sp" android:fontFamily="sans-serif" />
     </LinearLayout>
     <ImageView android:id="@+id/channel_selected" android:layout_width="18dp" android:layout_height="18dp"
         android:layout_marginStart="12dp" android:layout_marginEnd="4dp" android:src="@drawable/ic_channel_check"

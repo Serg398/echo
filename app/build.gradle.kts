@@ -106,10 +106,13 @@ abstract class RequireReleaseSigning : DefaultTask() {
 abstract class StageRelease : DefaultTask() {
     @get:InputFile abstract val apk: RegularFileProperty
     @get:Input abstract val appVersion: Property<String>
-    @get:OutputDirectory abstract val destination: DirectoryProperty
+    @get:Input abstract val appName: Property<String>
+    @get:Internal abstract val destination: DirectoryProperty
+    @get:OutputFile val stagedApk: File get() = destination.get().asFile.resolve("${appName.get()}-${appVersion.get()}.apk")
+    @get:OutputFile val stagedChecksum: File get() = File(stagedApk.path + ".sha256")
     @TaskAction fun stage() {
         val directory = destination.get().asFile.apply { mkdirs() }
-        val name = "Echo-${appVersion.get()}.apk"
+        val name = "${appName.get()}-${appVersion.get()}.apk"
         val output = directory.resolve(name)
         apk.get().asFile.copyTo(output, overwrite = true)
         val digest = MessageDigest.getInstance("SHA-256")
@@ -133,14 +136,23 @@ val releaseSigningReady = listOf(releaseStorePath, releaseStorePassword, release
 val requireReleaseSigning = tasks.register<RequireReleaseSigning>("requireReleaseSigning") {
     ready.set(releaseSigningReady)
 }
-tasks.matching { it.name == "packageRelease" || it.name == "signReleaseBundle" }.configureEach { dependsOn(requireReleaseSigning) }
-tasks.register<StageRelease>("prepareRelease") {
+tasks.matching { it.name in setOf("packageFullRelease", "packageLiteRelease", "signFullReleaseBundle", "signLiteReleaseBundle") }
+    .configureEach { dependsOn(requireReleaseSigning) }
+val releaseTasks = listOf("full", "lite").map { edition ->
+    tasks.register<StageRelease>("prepare${edition.replaceFirstChar { it.uppercase() }}Release") {
+        group = "distribution"
+        description = "Builds a signed release APK with versioned name and SHA-256 checksum"
+        dependsOn("assemble${edition.replaceFirstChar { it.uppercase() }}Release")
+        apk.set(layout.buildDirectory.file("outputs/apk/$edition/release/app-$edition-release.apk"))
+        appVersion.set(appVersionName)
+        appName.set(if (edition == "full") "Echo" else "Echo-Lite")
+        destination.set(rootProject.layout.buildDirectory.dir("release"))
+    }
+}
+tasks.register("prepareRelease") {
     group = "distribution"
-    description = "Builds a signed release APK with versioned name and SHA-256 checksum"
-    dependsOn("assembleRelease")
-    apk.set(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
-    appVersion.set(appVersionName)
-    destination.set(rootProject.layout.buildDirectory.dir("release"))
+    description = "Builds both signed ARM editions with versioned names and SHA-256 checksums"
+    dependsOn(releaseTasks)
 }
 
 val prepareGigaAmModel = tasks.register<PrepareGigaAmModel>("prepareGigaAmModel") {
@@ -149,12 +161,27 @@ val prepareGigaAmModel = tasks.register<PrepareGigaAmModel>("prepareGigaAmModel"
 }
 
 androidComponents.onVariants { variant ->
-    variant.sources.assets?.addGeneratedSourceDirectory(prepareGigaAmModel, PrepareGigaAmModel::outputDirectory)
+    if (variant.productFlavors.any { it.second == "full" }) {
+        variant.sources.assets?.addGeneratedSourceDirectory(prepareGigaAmModel, PrepareGigaAmModel::outputDirectory)
+    }
 }
 
 android {
     namespace = "ru.echo.radio"
     compileSdk = 36
+    buildFeatures { buildConfig = true }
+    flavorDimensions += "edition"
+    productFlavors {
+        create("full") {
+            dimension = "edition"
+            buildConfigField("boolean", "SPEECH_RECOGNITION", "true")
+        }
+        create("lite") {
+            dimension = "edition"
+            applicationIdSuffix = ".lite"
+            buildConfigField("boolean", "SPEECH_RECOGNITION", "false")
+        }
+    }
     androidResources {
         noCompress += "onnx"
     }

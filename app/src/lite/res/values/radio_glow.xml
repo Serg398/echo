@@ -1,0 +1,5 @@
+<resources>
+    <color name="radio_glow_inner">#B3F3B154</color>
+    <color name="radio_glow_middle">#66D58A32</color>
+    <integer name="radio_glow_center_percent">40</integer>
+</resources>

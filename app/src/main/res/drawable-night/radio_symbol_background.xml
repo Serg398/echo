@@ -1,7 +1,0 @@
-<level-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:minLevel="1" android:maxLevel="1">
-        <shape android:shape="oval"><gradient android:type="radial" android:gradientRadius="50%"
-            android:startColor="#30AC793D" android:centerColor="#126D4822" android:endColor="#006D4822" /></shape>
-    </item>
-    <item android:minLevel="0" android:maxLevel="0"><shape><solid android:color="@android:color/transparent" /></shape></item>
-</level-list>

@@ -32,9 +32,11 @@ object RadioMetadata {
         paint.textSize = 88f
         while (paint.measureText(channel.name) > 440f && paint.textSize > 22f) paint.textSize -= 2f
         canvas.drawText(TextUtils.ellipsize(channel.name, TextPaint(paint), 440f, TextUtils.TruncateAt.END).toString(), 256f, 218f, paint)
-        paint.typeface = Typeface.create("monospace", Typeface.NORMAL)
-        paint.textSize = 32f
-        while (paint.measureText(channel.frequency) > 440f && paint.textSize > 16f) paint.textSize -= 1f
+        if (!BuildConfig.SPEECH_RECOGNITION) {
+            paint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            paint.textSize = 28f
+            canvas.drawText("lite", 256f, 255f, paint)
+        }
         paint.strokeWidth = 2f
         for (i in -15..15) {
             paint.alpha = if (i == 0) 255 else 90

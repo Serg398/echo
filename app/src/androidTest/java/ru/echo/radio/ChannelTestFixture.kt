@@ -10,7 +10,7 @@ internal class ChannelTestFixture(context: Context) {
     private val id = "test-${UUID.randomUUID()}"
     private val store = ChannelStore(context)
 
-    fun configure(url: String): RadioChannel = RadioChannel(id, "Тестовый канал", "100.000", url).also {
+    fun configure(url: String): RadioChannel = RadioChannel(id, "Тестовый канал", url).also {
         store.save(it)
         store.select(it.id)
     }

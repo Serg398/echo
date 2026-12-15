@@ -13,7 +13,10 @@
             android:gravity="center_vertical" android:layout_marginTop="4dp">
             <ImageView android:id="@+id/widget_dot" android:layout_width="6dp" android:layout_height="6dp"
                 android:src="@drawable/widget_dot_offline" android:importantForAccessibility="no" />
-            <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
+            <ImageView android:id="@+id/widget_muted" android:layout_width="13dp" android:layout_height="13dp"
+                android:layout_marginStart="5dp" android:src="@drawable/ic_volume_off"
+                android:visibility="gone" android:contentDescription="@string/media_volume_muted" />
+            <TextView android:id="@+id/widget_status" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
                 android:layout_marginStart="5dp" android:text="@string/short_offline" android:textSize="10sp"
                 android:textColor="#9B9385" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
         </LinearLayout>

@@ -59,6 +59,7 @@ class TranscriptWidget : AppWidgetProvider() {
                 Intent(context, PlaybackService::class.java).setAction(RadioWidget.ACTION_TOGGLE),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             return RemoteViews(context.packageName, R.layout.transcript_widget).apply {
+                setViewVisibility(R.id.transcript_widget_muted, if (MediaVolume.get(context).isMuted) android.view.View.VISIBLE else android.view.View.GONE)
                 setTextViewText(R.id.transcript_widget_name, channel?.name ?: context.getString(R.string.app_name))
                 setTextViewText(R.id.transcript_widget_status, context.getString(status))
                 setImageViewResource(R.id.transcript_widget_dot, when {

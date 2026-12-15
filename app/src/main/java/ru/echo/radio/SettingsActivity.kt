@@ -40,7 +40,7 @@ class SettingsActivity : ThemedActivity() {
 
     private fun updateSummary() {
         findViewById<TextView>(R.id.channels_summary).text = channels.snapshot.selected?.let {
-            "${it.name} · ${it.frequency}"
+            it.name
         } ?: getString(R.string.no_channels)
     }
 

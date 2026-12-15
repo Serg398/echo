@@ -22,9 +22,5 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/radio_widget_info" />
         </receiver>
-        <receiver android:name=".TranscriptWidget" android:icon="@drawable/ic_widget_symbol" android:exported="false" android:label="@string/transcript_widget_label">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/transcript_widget_info" />
-        </receiver>
     </application>
 </manifest>
