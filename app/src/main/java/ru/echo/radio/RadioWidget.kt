@@ -20,7 +20,6 @@ class RadioWidget : AppWidgetProvider() {
         private var playing = false
 
         fun publish(context: Context, requested: Boolean, playing: Boolean) {
-            TranscriptWidget.publishPlayback(context, requested, playing)
             this.requested = requested
             this.playing = playing
             updateAll(context)

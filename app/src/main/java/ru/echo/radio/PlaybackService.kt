@@ -244,6 +244,7 @@ class PlaybackService : MediaSessionService() {
         val manager = getSystemService(NotificationManager::class.java)
         MediaVolume.get(this).setPlaybackActive(requested)
         RadioWidget.publish(this, requested, player.isPlaying)
+        TranscriptWidget.publishPlayback(this, requested, player.isPlaying)
         if (requested) {
             val notification = playbackNotification.build(mediaSession, player, true)
             if (!foregroundOwned) {
@@ -276,6 +277,7 @@ class PlaybackService : MediaSessionService() {
         stopObservingTranscriptWidget?.invoke()
         stopObservingTranscriptWidget = null
         RadioWidget.publish(this, false, false)
+        TranscriptWidget.publishPlayback(this, false, false)
         stopObservingChannels?.invoke()
         stopObservingChannels = null
         record("lifecycle_destroyed requested=${streamPlayer?.playWhenReady}")

@@ -65,7 +65,8 @@ class SpeechDetectorTest {
             }
             feed(if (squelch) noise.array() else ByteArray(44100 * 4))
             assertFalse("Silence must not be marked as speech", heardSpeech.get())
-            if (squelch) assertTrue("Non-speech tone must be muted after detector warm-up", lastOutput.all { it == 0.toByte() })
+            if (squelch) assertTrue("Non-speech tone must be muted from the first frame",
+                rendered.toByteArray().all { it == 0.toByte() })
             val speech = instrumentation.context.assets.open("russian-speech.pcm").use { it.readBytes() }
             var detectedBeforeEnd = false
             feed(speech) { if (heardSpeech.get()) detectedBeforeEnd = true }

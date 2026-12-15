@@ -113,7 +113,7 @@ class MainActivity : ThemedActivity() {
         speechDetector.observe(speechObserver)
         uiHandler.post(speechRefresh)
         stopObservingChannels = channels.observe { render() }
-        updateIndicator(R.string.connecting, getColor(R.color.status_waiting))
+        updateIndicator(PlaybackStatusText.from(PlaybackStatus.CONNECTING), getColor(R.color.status_waiting))
         val future = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java)))
             .setListener(object : MediaController.Listener {
                 override fun onExtrasChanged(controller: MediaController, extras: Bundle) { render() }
@@ -125,7 +125,7 @@ class MainActivity : ThemedActivity() {
                     controller = future.get().also { it.addListener(listener) }
                     render()
                 } catch (_: Exception) {
-                    updateIndicator(R.string.connection_error, getColor(R.color.status_error))
+                    updateIndicator(PlaybackStatusText.CONTROLLER_ERROR, getColor(R.color.status_error))
                     button.isEnabled = false
                 }
             }
@@ -180,19 +180,6 @@ class MainActivity : ThemedActivity() {
         button.setText(if (active) R.string.stop else if (selectedChannel == null) R.string.select_channel else R.string.play)
         val playbackStatus = PlaybackStatus.resolve(player.isStreamPlaying, player.playWhenReady,
             player.streamPlaybackState, player.playbackSuppressionReason, player.hasStreamError, configured)
-        val message = when (playbackStatus) {
-            PlaybackStatus.PLAYING -> R.string.playing
-            PlaybackStatus.RECONNECTING -> R.string.reconnecting
-            PlaybackStatus.ERROR -> R.string.playback_error
-            PlaybackStatus.CONNECTING -> R.string.connecting
-            PlaybackStatus.BUFFERING -> R.string.buffering
-            PlaybackStatus.AUDIO_FOCUS -> R.string.waiting_audio
-            PlaybackStatus.OUTPUT_UNAVAILABLE -> R.string.waiting_output
-            PlaybackStatus.ENDED -> R.string.stream_ended
-            PlaybackStatus.WAITING -> R.string.waiting_playback
-            PlaybackStatus.MISSING_URL -> R.string.missing_url
-            PlaybackStatus.DISCONNECTED -> R.string.disconnected
-        }
         val deadline = player.sessionExtras.getLong(ReconnectTiming.DEADLINE_KEY)
         var countdownText: String? = null
         if (active && deadline > 0) {
@@ -207,7 +194,7 @@ class MainActivity : ThemedActivity() {
             player.hasStreamError -> getColor(R.color.status_error)
             else -> getColor(R.color.status_offline)
         }
-        updateIndicator(message, color, countdownText)
+        updateIndicator(PlaybackStatusText.from(playbackStatus), color, countdownText)
         renderSpeech()
         renderTranscript(transcription.snapshot)
     }
@@ -262,26 +249,15 @@ class MainActivity : ThemedActivity() {
         super.onSaveInstanceState(outState)
     }
 
-    private fun updateIndicator(message: Int, color: Int, countdownText: String? = null) {
-        val label = when (message) {
-            R.string.playing -> R.string.playing
-            R.string.connecting -> R.string.short_connecting
-            R.string.buffering -> R.string.short_buffering
-            R.string.reconnecting -> R.string.short_reconnecting
-            R.string.playback_error, R.string.connection_error -> R.string.short_error
-            R.string.waiting_audio, R.string.waiting_output, R.string.waiting_playback -> R.string.short_waiting
-            R.string.stream_ended -> R.string.short_ended
-            R.string.missing_url -> R.string.short_missing_url
-            else -> R.string.short_offline
-        }
+    private fun updateIndicator(status: PlaybackStatusText, color: Int, countdownText: String? = null) {
         findViewById<TextView>(R.id.indicator_label).apply {
-            text = countdownText ?: getString(label)
-            contentDescription = countdownText ?: getString(message)
+            text = countdownText ?: getString(status.label)
+            contentDescription = countdownText ?: getString(status.description)
             setTextColor(color)
         }
         findViewById<android.view.View>(R.id.live_indicator).apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(color)
-            contentDescription = getString(message)
+            contentDescription = getString(status.description)
         }
     }
 

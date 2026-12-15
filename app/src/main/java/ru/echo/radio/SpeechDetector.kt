@@ -16,10 +16,11 @@ import java.util.concurrent.atomic.AtomicInteger
 /** Low-latency VAD, independent of the slower phrase recognizer. Never changes playback PCM. */
 class SpeechDetector private constructor(context: Context) {
     enum class State { OFF, LISTENING, SPEECH, ERROR }
-    data class Activity(val through: Long = 0, val intervals: List<LongRange> = emptyList(), val available: Boolean = false,
-        val speechIntervals: List<LongRange> = intervals, val preparing: Boolean = false)
+    enum class Availability { UNAVAILABLE, PREPARING, READY }
+    data class Activity(val through: Long = 0, val intervals: List<LongRange> = emptyList(),
+        val availability: Availability = Availability.UNAVAILABLE, val speechIntervals: List<LongRange> = intervals)
     internal val playbackClock = SpeechPlaybackClock()
-    @Volatile var activity = Activity()
+    @Volatile var activity = Activity(availability = Availability.PREPARING)
         private set
     @Volatile var squelchEnabled = false
         private set
@@ -40,7 +41,7 @@ class SpeechDetector private constructor(context: Context) {
         if (state == State.OFF || state == State.ERROR) return state
         val frame = playbackClock.sourceFrame() ?: return State.LISTENING
         val detected = activity
-        return if (detected.available && detected.speechIntervals.any { frame in it }) State.SPEECH else State.LISTENING
+        return if (detected.availability == Availability.READY && detected.speechIntervals.any { frame in it }) State.SPEECH else State.LISTENING
     }
 
     fun observe(listener: (State) -> Unit) { listeners.add(listener); listener(state) }
@@ -55,7 +56,7 @@ class SpeechDetector private constructor(context: Context) {
         if (active == (queue != null)) return
         val token = ++generation
         queue = null
-        activity = Activity(preparing = active)
+        activity = Activity(availability = Availability.PREPARING)
         if (!active) { publish(State.OFF); return }
         val packets = ArrayBlockingQueue<Packet>(16)
         queue = packets
@@ -74,10 +75,9 @@ class SpeechDetector private constructor(context: Context) {
                 var resampler: Pcm16Resampler? = null
                 var lastPacket = SystemClock.elapsedRealtime()
                 var speaking = false
-                val intervals = mutableListOf<LongRange>()
-                var speechStart: Long? = null
-                var indicatorStart: Long? = null
-                val indicatorIntervals = mutableListOf<LongRange>()
+                lateinit var gateIntervals: SpeechIntervals
+                lateinit var indicatorIntervals: SpeechIntervals
+                lateinit var hiss: HissDetector
                 fun report(value: Boolean) {
                     if (speaking == value) return
                     speaking = value
@@ -98,26 +98,20 @@ class SpeechDetector private constructor(context: Context) {
                         vad.reset(); vad.clear(); report(false)
                         rate = packet.rate; currentEpoch = packet.epoch
                         resampler = Pcm16Resampler(rate)
-                        intervals.clear(); speechStart = null
-                        indicatorIntervals.clear(); indicatorStart = null
+                        hiss = HissDetector()
+                        gateIntervals = SpeechIntervals(SpeechTiming.preRollFrames(rate), rate * 5L)
+                        indicatorIntervals = SpeechIntervals(0, rate * 5L)
                     }
-                    vad.acceptWaveform(resampler!!.convert(PcmMono.convert(packet.pcm, packet.channels)))
-                    val detected = vad.isSpeechDetected()
+                    val samples = resampler!!.convert(PcmMono.convert(packet.pcm, packet.channels))
+                    hiss.accept(samples)
+                    vad.acceptWaveform(samples)
+                    val detected = vad.isSpeechDetected() && (speaking || !hiss.steady)
                     val end = packet.start + packet.pcm.size / (packet.channels * 2)
                     // The gate's pre-roll includes quiet lead-in; it must not light the indicator.
-                    if (detected && indicatorStart == null) indicatorStart = packet.start
-                    if (!detected && indicatorStart != null) {
-                        indicatorIntervals.add(indicatorStart!!..end); indicatorStart = null
-                    }
-                    indicatorIntervals.removeAll { it.last < end - rate * 5L }
-                    if (detected && speechStart == null) speechStart = maxOf(0L, packet.start - SpeechTiming.preRollFrames(rate))
-                    if (!detected && speechStart != null) {
-                        intervals.add(speechStart!!..end); speechStart = null
-                    }
-                    intervals.removeAll { it.last < end - rate * 5L }
+                    val speech = indicatorIntervals.update(detected, packet.start, end)
+                    val gate = gateIntervals.update(detected, packet.start, end)
                     if (token == generation && packet.epoch == epoch.get()) {
-                        activity = Activity(end, intervals.toList() + listOfNotNull(speechStart?.let { it..end }), true,
-                            indicatorIntervals.toList() + listOfNotNull(indicatorStart?.let { it..end }))
+                        activity = Activity(end, gate, Availability.READY, speech)
                     }
                     report(detected)
                     // Completed phrases are not needed here; do not retain their audio.
@@ -146,7 +140,12 @@ class SpeechDetector private constructor(context: Context) {
         }
     }
 
-    fun discontinuity() { queue?.clear(); epoch.incrementAndGet(); activity = Activity(preparing = queue != null); playbackClock.reset() }
+    fun discontinuity() {
+        queue?.clear()
+        epoch.incrementAndGet()
+        activity = Activity(availability = if (state == State.ERROR) Availability.UNAVAILABLE else Availability.PREPARING)
+        playbackClock.reset()
+    }
 
     companion object {
         @Volatile private var instance: SpeechDetector? = null

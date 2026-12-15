@@ -18,12 +18,12 @@ class SpeechGateTest {
             }
         }
         repeat(3) {
-            val output = render(true, SpeechDetector.Activity(preparing = true))
+            val output = render(true, SpeechDetector.Activity(availability = SpeechDetector.Availability.PREPARING))
             while (output.hasRemaining()) assertEquals(0, output.short.toInt())
         }
-        val ready = render(true, SpeechDetector.Activity(5000, listOf(0L..5000L), true))
+        val ready = render(true, SpeechDetector.Activity(5000, listOf(0L..5000L), SpeechDetector.Availability.READY))
         assertEquals(1000, ready.getShort(100).toInt())
-        val disabled = render(false, SpeechDetector.Activity(preparing = true))
+        val disabled = render(false, SpeechDetector.Activity(availability = SpeechDetector.Availability.PREPARING))
         assertEquals(1000, disabled.getShort(100).toInt())
     }
 
@@ -43,7 +43,7 @@ class SpeechGateTest {
             val output = ByteBuffer.allocate(40)
             val intervals = if (start >= 1500) listOf(900L..2000L) else emptyList()
             gate.process(input, output, 1000, 1, true,
-                SpeechDetector.Activity((start + 20).toLong(), intervals, true))
+                SpeechDetector.Activity((start + 20).toLong(), intervals, SpeechDetector.Availability.READY))
             rendered.write(output.array())
         }
         val output = ByteBuffer.wrap(rendered.toByteArray()).order(ByteOrder.LITTLE_ENDIAN)
@@ -53,16 +53,20 @@ class SpeechGateTest {
         assertEquals("Confirmed non-speech must still be muted", 0, output.getShort((2200 + delayFrames) * 2).toInt())
     }
 
-    @Test fun silenceDecisionIsProvisionalWhileVadCanStillBackdateSpeech() {
+    @Test fun firstVadPacketDoesNotOpenGateDuringDecoderBurst() {
         val gate = SpeechGate()
         val input = ByteBuffer.allocate(2400 * 2).order(ByteOrder.LITTLE_ENDIAN)
         repeat(2400) { input.putShort(1000) }
         input.flip()
         val output = ByteBuffer.allocate(input.remaining()).order(ByteOrder.LITTLE_ENDIAN)
-        gate.process(input, output, 1000, 1, true, SpeechDetector.Activity(1400, emptyList(), true))
-        val delayFrames = gate.pendingBytes / 2
-        assertEquals("Only 400 ms of future context is not enough to mute this frame", 1000,
-            output.getShort((1000 + delayFrames) * 2).toInt())
+        gate.process(input, output, 1000, 1, true, SpeechDetector.Activity(1400, emptyList(), SpeechDetector.Availability.READY))
+        assertTrue(output.array().all { it == 0.toByte() })
+        val next = ByteBuffer.allocate(400)
+        input.rewind()
+        input.limit(400)
+        gate.process(input, next, 1000, 1, true,
+            SpeechDetector.Activity(1750, listOf(1500L..1750L), SpeechDetector.Availability.READY))
+        assertEquals(1000, next.getShort(398).toInt())
     }
 
     @Test fun repeatedTogglesKeepAllFramesAndConstantDelay() {
@@ -112,7 +116,7 @@ class SpeechGateTest {
         val output = ByteBuffer.allocate(input.remaining()).order(ByteOrder.LITTLE_ENDIAN)
         val gate = SpeechGate()
         gate.process(input, output, 1000, 2, true,
-            SpeechDetector.Activity(2000, listOf(500L..700L), true))
+            SpeechDetector.Activity(2000, listOf(500L..700L), SpeechDetector.Availability.READY))
         output.flip()
         val frames = List(1600) { output.short.toInt() to output.short.toInt() }
         val delayFrames = gate.pendingBytes / 4
