@@ -154,14 +154,14 @@ androidComponents.onVariants { variant ->
 
 android {
     namespace = "ru.echo.radio"
-    compileSdk = 37
+    compileSdk = 36
     androidResources {
         noCompress += "onnx"
     }
     defaultConfig {
         applicationId = "ru.echo.radio"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
