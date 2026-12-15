@@ -1,0 +1,2 @@
+<Button xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/squelch_toggle" style="@style/PlayerModeButton"
+        android:layout_width="wrap_content" android:layout_height="48dp" android:text="@string/squelch" />

@@ -69,8 +69,8 @@ class LiteEditionTest {
                     val actualSymbolSize = symbol.width to symbol.height
                     if (symbolSize == null) symbolSize = actualSymbolSize
                     else assertEquals("Lite logo must keep the same size in both orientations", symbolSize, actualSymbolSize)
-                    assertEquals(View.GONE, activity.findViewById<View>(R.id.transcript_toggle).visibility)
-                    assertEquals(View.GONE, activity.findViewById<View>(R.id.lower_half).visibility)
+                    assertEquals(0, activity.resources.getIdentifier("transcript_toggle", "id", activity.packageName))
+                    assertEquals(0, activity.resources.getIdentifier("lower_half", "id", activity.packageName))
                     assertTrue(activity.findViewById<View>(R.id.squelch_toggle).isShown)
                     val root = activity.findViewById<RadioLayout>(R.id.root)
                     val radio = activity.findViewById<View>(R.id.upper_half)

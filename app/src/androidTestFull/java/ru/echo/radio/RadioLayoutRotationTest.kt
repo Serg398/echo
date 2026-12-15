@@ -108,7 +108,7 @@ class RadioLayoutRotationTest {
                         while (!settled && SystemClock.elapsedRealtime() < layoutDeadline) {
                             scenario.onActivity { activity ->
                                 val body = activity.findViewById<RadioBodyLayout>(R.id.radio_body)
-                                val identity = activity.findViewById<View>(R.id.frequency_content)
+                                val identity = activity.findViewById<View>(R.id.radio_identity_content)
                                 val horizontal = body.orientation == android.widget.LinearLayout.HORIZONTAL
                                 val size = if (horizontal) body.width else body.height
                                 val actual = if (horizontal) identity.width else identity.height
@@ -130,7 +130,7 @@ class RadioLayoutRotationTest {
                             val actualSize = if (root.orientation == android.widget.LinearLayout.HORIZONTAL) upper.width else upper.height
                             assertEquals("Radio card must always fill the screen", available, actualSize)
                             val body = activity.findViewById<RadioBodyLayout>(R.id.radio_body)
-                            val identity = activity.findViewById<View>(R.id.frequency_content)
+                            val identity = activity.findViewById<View>(R.id.radio_identity_content)
                             val bodySize = if (body.orientation == android.widget.LinearLayout.HORIZONTAL) body.width else body.height
                             val identitySize = if (body.orientation == android.widget.LinearLayout.HORIZONTAL) identity.width else identity.height
                             assertEquals(if (visible) bodySize / 2 else bodySize, identitySize)
@@ -142,7 +142,7 @@ class RadioLayoutRotationTest {
                                 assertEquals("Control must not be vertically clipped: $id", view.height, actual.height())
                                 assertTrue("Control must stay inside the upper area: $id", bounds.contains(actual))
                             }
-                            val hero = activity.findViewById<View>(R.id.frequency_content)
+                            val hero = activity.findViewById<View>(R.id.radio_identity_content)
                             val heroBounds = Rect().also { hero.getGlobalVisibleRect(it) }
                             for (id in listOf(R.id.radio_symbol, R.id.channel_name, R.id.indicator_label)) {
                                 val actual = Rect()

@@ -10,6 +10,4 @@
     <dimen name="channel_name_text_size">32sp</dimen>
     <dimen name="screen_horizontal_padding">20dp</dimen>
     <dimen name="screen_vertical_padding">8dp</dimen>
-    <dimen name="transcript_panel_top_padding">8dp</dimen>
-    <dimen name="transcript_panel_bottom_padding">12dp</dimen>
 </resources>

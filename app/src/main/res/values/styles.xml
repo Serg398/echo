@@ -40,7 +40,7 @@
     <style name="PlayerModeButton" parent="android:style/Widget.Material.Button">
         <item name="android:background">@drawable/radio_mode_background</item>
         <item name="android:backgroundTint">@null</item>
-        <item name="android:textColor">@color/transcript_toggle_text</item>
+        <item name="android:textColor">@color/player_mode_text</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">13sp</item>
         <item name="android:includeFontPadding">false</item>

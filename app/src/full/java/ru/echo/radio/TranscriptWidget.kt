@@ -20,6 +20,12 @@ class TranscriptWidget : AppWidgetProvider() {
         private var requested = false
         private var playing = false
 
+        fun observe(context: Context, engine: TranscriptionEngine): () -> Unit {
+            val observer: (TranscriptionEngine.Snapshot) -> Unit = { updateAll(context) }
+            engine.observe(observer)
+            return { engine.removeObserver(observer) }
+        }
+
         fun publishPlayback(context: Context, requested: Boolean, playing: Boolean) {
             if (this.requested == requested && this.playing == playing) return
             this.requested = requested

@@ -42,14 +42,14 @@ class ChannelPickerAreaTest {
                         val body = activity.findViewById<View>(R.id.radio_body)
                         val area = activity.findViewById<View>(R.id.radio_identity_area)
                         val picker = activity.findViewById<View>(R.id.channel_picker)
-                        val text = activity.findViewById<View>(R.id.transcript_panel)
                         assertTrue(body.isShown)
                         assertTrue(picker.isShown)
-                        assertEquals(View.GONE, activity.findViewById<View>(R.id.frequency_content).visibility)
+                        assertEquals(View.GONE, activity.findViewById<View>(R.id.radio_identity_content).visibility)
                         val bounds = Rect().also { area.getGlobalVisibleRect(it) }
                         assertSame(area, picker.parent)
                         assertTrue(bounds.contains(Rect().also { picker.getGlobalVisibleRect(it) }))
                         if (BuildConfig.SPEECH_RECOGNITION) {
+                            val text = activity.findViewById<View>(activity.resources.getIdentifier("transcript_panel", "id", activity.packageName))
                             assertTrue("Transcript must remain visible while choosing a channel", text.isShown)
                             assertFalse(Rect.intersects(bounds, Rect().also { text.getGlobalVisibleRect(it) }))
                             val length = if (expected == Configuration.ORIENTATION_LANDSCAPE) area.width else area.height
@@ -60,7 +60,7 @@ class ChannelPickerAreaTest {
                             assertEquals(body.height, area.height)
                         }
                         activity.findViewById<View>(R.id.channels_toggle).performClick()
-                        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.frequency_content).visibility)
+                        assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.radio_identity_content).visibility)
                     }
                 }
             }

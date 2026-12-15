@@ -33,7 +33,7 @@ class ThemeLayoutTest {
                     root.measure(View.MeasureSpec.makeMeasureSpec(((if (landscape) 800 else 400) * density).toInt(), View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(((if (landscape) 400 else 800) * density).toInt(), View.MeasureSpec.EXACTLY))
                     root.layout(0, 0, root.measuredWidth, root.measuredHeight)
-                    val panel = root.findViewById<android.view.ViewGroup>(R.id.frequency_panel)
+                    val panel = root.findViewById<android.view.ViewGroup>(R.id.radio_panel)
                     val button = root.findViewById<TextView>(R.id.channels_toggle)
                     val rect = Rect(0, 0, button.width, button.height)
                     panel.offsetDescendantRectToMyCoords(button, rect)

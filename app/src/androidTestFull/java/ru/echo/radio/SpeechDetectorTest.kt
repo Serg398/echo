@@ -41,7 +41,6 @@ class SpeechDetectorTest {
         processor.configure(AudioFormat(44100, 2, C.ENCODING_PCM_16BIT))
         processor.flush(StreamMetadata.DEFAULT)
         val rendered = java.io.ByteArrayOutputStream()
-        var lastOutput = ByteArray(0)
         fun feed(bytes: ByteArray, onPacket: () -> Unit = {}) {
             var offset = 0
             while (offset < bytes.size) {
@@ -51,7 +50,6 @@ class SpeechDetectorTest {
                 val actual = ByteArray(output.remaining()).also { output.get(it) }
                 if (!squelch) assertArrayEquals("Disabled squelch must preserve playback audio", chunk, actual)
                 rendered.write(actual)
-                lastOutput = actual
                 offset += chunk.size
                 SystemClock.sleep(20)
                 onPacket()

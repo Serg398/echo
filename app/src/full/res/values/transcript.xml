@@ -1,0 +1,20 @@
+<resources>
+    <string name="transcript_widget_label" translatable="false"></string>
+    <string name="transcript_widget_description">Последняя распознанная фраза и состояние эфира</string>
+    <string name="widget_enable_transcription">Включите «Текст» в приложении</string>
+    <string name="widget_transcript_empty">Здесь появится распознанная речь</string>
+    <string name="widget_transcript_preview">«Внимание, проводится проверка связи.»</string>
+    <string name="widget_time_preview" translatable="false">10:07:24</string>
+    <string name="transcript_title">Расшифровка</string>
+    <string name="transcript_model_label" translatable="false">(GigaAM-v4)</string>
+    <string name="transcript_toggle_label">Текст</string>
+    <string name="transcript_enable">Включить расшифровку</string>
+    <string name="transcript_disable">Выключить расшифровку</string>
+    <string name="transcript_start_radio">Включите эфир — здесь появятся сообщения.</string>
+    <string name="transcript_retry">Повторить</string>
+    <string name="transcript_clear">Очистить</string>
+    <string name="transcript_starting">Подготовка распознавания…</string>
+    <string name="transcript_stopping">Остановка распознавания…</string>
+    <string name="transcript_engine_error">Не удалось распознать звук. Попробуйте выключить и снова включить распознавание.</string>
+    <string name="transcript_listening">Ожидаем речь. Текст появляется после фразы.</string>
+</resources>

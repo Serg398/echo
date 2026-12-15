@@ -77,11 +77,7 @@ class PlaybackService : MediaSessionService() {
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ECHO:Reconnect").apply { setReferenceCounted(false) }
         val transcription = TranscriptionEngine.get(this)
         val speechDetector = SpeechDetector.get(this)
-        val transcriptWidgetObserver: (TranscriptionEngine.Snapshot) -> Unit = { TranscriptWidget.updateAll(this) }
-        transcription.observe(transcriptWidgetObserver)
-        stopObservingTranscriptWidget = {
-            transcription.removeObserver(transcriptWidgetObserver)
-        }
+        stopObservingTranscriptWidget = TranscriptWidget.observe(this, transcription)
         speechDetector.setSquelchEnabled(preferences.getBoolean("squelch_enabled", false))
         val renderers = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
@@ -152,18 +148,11 @@ class PlaybackService : MediaSessionService() {
             override fun onEvents(player: Player, events: Player.Events) {
                 val requested = player.playWhenReady && player.mediaItemCount > 0
                 speechDetector.setActive(requested)
-                val uri = if (requested) player.currentMediaItem?.localConfiguration?.uri?.toString() else null
-                if (preferences.getBoolean("playback_requested", false) != requested ||
-                    (requested && preferences.getString("playback_uri", null) != uri)) {
-                    preferences.edit().putBoolean("playback_requested", requested)
-                        .putString("playback_uri", uri).apply()
+                if (preferences.getBoolean("playback_requested", false) != requested) {
+                    preferences.edit().putBoolean("playback_requested", requested).apply()
                 }
                 transcription.setPlaybackActive(requested)
-                if (!player.playWhenReady || player.mediaItemCount == 0 || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
-                    handler.removeCallbacks(reconnect)
-                    publishDeadline(0)
-                    releaseRetryLock()
-                } else if (player.isPlaying) {
+                if (!requested || player.isPlaying || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                     handler.removeCallbacks(reconnect)
                     publishDeadline(0)
                     releaseRetryLock()
@@ -192,6 +181,7 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     private fun record(event: String) {
+        if (!BuildConfig.DEBUG) return
         Log.i("EchoPlayback", event)
         val key = if (event.startsWith("foreground") || event.startsWith("lifecycle")) "foreground_diagnostics" else "playback_diagnostics"
         val history = preferences.getString(key, "").orEmpty()
@@ -223,7 +213,7 @@ class PlaybackService : MediaSessionService() {
                     }
                 }
             }
-            if (channel == null) preferences.edit().putBoolean("playback_requested", false).remove("playback_uri").apply()
+            if (channel == null) preferences.edit().putBoolean("playback_requested", false).apply()
         }
         updatePlaybackNotification()
         if (streamPlayer?.let { it.playWhenReady && it.mediaItemCount > 0 } != true) stopSelf(startId)
