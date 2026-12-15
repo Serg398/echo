@@ -96,6 +96,53 @@ abstract class PrepareGigaAmModel : DefaultTask() {
     }
 }
 
+abstract class RequireReleaseSigning : DefaultTask() {
+    @get:Input abstract val ready: Property<Boolean>
+    @TaskAction fun verify() {
+        check(ready.get()) { "Configure release signing in key/signing.properties or ECHO_KEYSTORE_* environment variables" }
+    }
+}
+
+abstract class StageRelease : DefaultTask() {
+    @get:InputFile abstract val apk: RegularFileProperty
+    @get:Input abstract val appVersion: Property<String>
+    @get:OutputDirectory abstract val destination: DirectoryProperty
+    @TaskAction fun stage() {
+        val directory = destination.get().asFile.apply { mkdirs() }
+        val name = "Echo-${appVersion.get()}.apk"
+        val output = directory.resolve(name)
+        apk.get().asFile.copyTo(output, overwrite = true)
+        val digest = MessageDigest.getInstance("SHA-256")
+        output.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) { val count = input.read(buffer); if (count < 0) break; digest.update(buffer, 0, count) }
+        }
+        directory.resolve("$name.sha256").writeText(digest.digest().joinToString("") { "%02x".format(it) } + "  $name\n")
+        logger.lifecycle("Release APK: ${output.absolutePath}")
+    }
+}
+
+val signingPropertiesFile = rootProject.layout.projectDirectory.file("key/signing.properties")
+val signingPropertiesText = providers.fileContents(signingPropertiesFile).asText.orNull
+val signingProperties = Properties().apply { signingPropertiesText?.reader()?.use { load(it) } }
+val releaseStorePath = providers.environmentVariable("ECHO_KEYSTORE_PATH").orNull ?: signingProperties.getProperty("storeFile", "")
+val releaseStorePassword = providers.environmentVariable("ECHO_KEYSTORE_PASSWORD").orNull ?: signingProperties.getProperty("storePassword", "")
+val releaseKeyAlias = providers.environmentVariable("ECHO_KEY_ALIAS").orNull ?: signingProperties.getProperty("keyAlias", "")
+val releaseKeyPassword = providers.environmentVariable("ECHO_KEY_PASSWORD").orNull ?: signingProperties.getProperty("keyPassword", "")
+val releaseSigningReady = listOf(releaseStorePath, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { it.isNotBlank() }
+val requireReleaseSigning = tasks.register<RequireReleaseSigning>("requireReleaseSigning") {
+    ready.set(releaseSigningReady)
+}
+tasks.matching { it.name == "packageRelease" || it.name == "signReleaseBundle" }.configureEach { dependsOn(requireReleaseSigning) }
+tasks.register<StageRelease>("prepareRelease") {
+    group = "distribution"
+    description = "Builds a signed release APK with versioned name and SHA-256 checksum"
+    dependsOn("assembleRelease")
+    apk.set(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
+    appVersion.set(appVersionName)
+    destination.set(rootProject.layout.buildDirectory.dir("release"))
+}
+
 val prepareGigaAmModel = tasks.register<PrepareGigaAmModel>("prepareGigaAmModel") {
     outputDirectory.set(layout.buildDirectory.dir("generated/gigaamAssets"))
     downloadCache.set(rootProject.layout.projectDirectory.dir(".gradle/echo-models/gigaam-v4-ctc-e2e-d39e2a2"))
@@ -118,18 +165,25 @@ android {
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Optional device-specific APK; the default build still supports all bundled ABIs.
-        providers.gradleProperty("targetAbi").orNull?.let { targetAbi ->
-            require(targetAbi in setOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64"))
-            ndk.abiFilters.add(targetAbi)
-        }
+        val targetAbi = providers.gradleProperty("targetAbi").getOrElse("arm")
+        require(targetAbi in setOf("arm", "arm64-v8a", "armeabi-v7a"))
+        ndk.abiFilters.addAll(if (targetAbi == "arm") listOf("arm64-v8a", "armeabi-v7a") else listOf(targetAbi))
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    signingConfigs {
+        if (releaseSigningReady) create("release") {
+            storeFile = rootProject.file(releaseStorePath)
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
     buildTypes {
         release {
+            if (releaseSigningReady) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

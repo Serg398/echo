@@ -1,0 +1,6 @@
+# Copy to key/signing.properties. Paths are relative to the repository root.
+# Use the SAME keystore for all releases to preserve update compatibility.
+storeFile=key/debug.keystore
+storePassword=REPLACE_ME
+keyAlias=REPLACE_ME
+keyPassword=REPLACE_ME
